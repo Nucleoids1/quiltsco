@@ -8,14 +8,21 @@ function comments($link, $table)
     echo '<div class="header">Member Comments</div>';
     echo '<div class="content">';
     $commentsRows = (new Databases\Comments($table))->findAllByLinkId($link);
+    $viewerComment = null;
     if ($commentsRows) {
+        $authors = (new \Databases\Members())->selectDisplayByIds(array_column($commentsRows, 'user_id'));
         foreach ($commentsRows as $commentsRow) {
             if ($i) {
                 echo '<div style="padding: 5px 0px 0px 0px;"></div>';
             }
-            $username = getUsername($commentsRow['user_id']);
+            if ($commentsRow['user_id'] == $GLOBALS['auth']['id']) {
+                // Comments are newest first, so retain the same editable comment.
+                $viewerComment ??= $commentsRow;
+            }
+            $username = getUsername($commentsRow['user_id'], 0, $authors);
+            $imageId = $authors[$commentsRow['user_id']]['main_image_id'] ?? 0;
             echo '<table style="font-size: 1.0rem; width: 100%; border-collapse: collapse; border-spacing: 0;"><tr>';
-            echo '<td style="width: 86px; vertical-align: top;"><a href="?s=image&i=' . getMainImageId($commentsRow['user_id']) . '"><img src="?g=thumb&i=' . getMainImageId($commentsRow['user_id']) . '" style="width: 80px; height: 60px; float: left; border: solid 2px black; margin-right: 10px;" alt=""></a></td>';
+            echo '<td style="width: 86px; vertical-align: top;"><a href="?s=image&i=' . $imageId . '"><img src="?g=thumb&i=' . $imageId . '" style="width: 80px; height: 60px; float: left; border: solid 2px black; margin-right: 10px;" alt=""></a></td>';
             echo '<td style="vertical-align: top;">';
             echo '<a href="?s=profile&u=' . safeAttr($username) . '"><b>' . safeAttr($username) . '</b></a> said @ ' . niceDate($commentsRow['posted_on']) . ($GLOBALS['auth']['root'] || $GLOBALS['auth']['id'] == $commentsRow['user_id'] ? ' [ ' . makePostLink('?a=comment_delete&i=' . $commentsRow['id'] . '&link=' . $commentsRow['link_id'] . '&table=' . $table . '&b=' . encodeUrlPath(server('QUERY_STRING')), 'Delete', 'Delete this comment?') . ' ]' : '');
             echo '<div style="margin: 4px 20px 4px 20px;">' . nl2br(safeHtml($commentsRow['comment'])) . '</div>';
@@ -24,7 +31,7 @@ function comments($link, $table)
         }
     }
     if ($GLOBALS['auth']['id']) {
-        $commentsRow = (new \Databases\Comments($table))->findLastByLinkIdAndUserId($link, $GLOBALS['auth']['id']);
+        $commentsRow = $viewerComment;
         if ($commentsRow) {
             if ($i++) {
                 echo '<div style="padding: 5px 0px 0px 0px;"></div>';

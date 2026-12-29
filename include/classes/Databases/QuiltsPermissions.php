@@ -45,11 +45,15 @@
 
         public function grantPermission(int $userId, int $quiltId, string $permission): void
         {
-            $this->insertArray([
+            $inserted = $this->insertArray([
                 'user_id' => $userId,
                 'quilt_id' => $quiltId,
                 'permission' => $permission,
+                'active' => $permission === 'root' ? 1 : 0,
             ]);
+            if (!$inserted) {
+                throw new \RuntimeException('Could not grant quilt permission.');
+            }
         }
 
         public function findByUserAndQuilt(int $userId, int $quiltId): ?array
@@ -92,9 +96,21 @@
             return $this->selectWhere(['user_id' => $userId, 'quilt_id' => $quiltId]);
         }
 
-        public function selectByUserOrderedByQuiltDesc(int $userId): array
+        public function selectModerationByUser(int $userId): array
         {
-            return $this->selectWhere(['user_id' => $userId], 'quilt_id DESC');
+            return $this->sqlRead(
+                'SELECT p.quilt_id, p.permission, p.active, q.id, q.name, q.quilt_width, q.quilt_height,
+                        q.tile_width, q.tile_height, q.posted_on, q.modified_on, q.finished,
+                        (SELECT COUNT(*) FROM tiles t WHERE t.quilt_id = q.id) AS tile_count,
+                        (SELECT COUNT(*) FROM tiles_pending t WHERE t.quilt_id = q.id) AS pending_count,
+                        (SELECT COUNT(*) FROM tiles t WHERE t.quilt_id = q.id AND t.deleted = 0) AS current_count,
+                        (SELECT COUNT(DISTINCT (t.matrix_y - 1) * q.quilt_width + t.matrix_x)
+                           FROM tiles t WHERE t.quilt_id = q.id AND t.deleted = 0 AND t.visibility >= 0
+                             AND t.matrix_x BETWEEN 1 AND q.quilt_width AND t.matrix_y BETWEEN 1 AND q.quilt_height) AS approved_positions
+                 FROM quilts_permissions p JOIN quilts q ON q.id = p.quilt_id
+                 WHERE p.user_id = ? ORDER BY p.quilt_id DESC',
+                [$userId]
+            );
         }
 
     }

@@ -9,6 +9,31 @@
         protected string $primaryKey = 'tile_id';
         protected string $tableName = 'tiles';
 
+        public function selectGridByQuilt(int $quiltId): array
+        {
+            return $this->sqlRead(
+                'SELECT t.matrix_x, t.matrix_y, t.user_id, t.tile_id, t.visibility, t.comment, t.seconds, t.cache_display, m.username
+                 FROM tiles t LEFT JOIN members m ON m.id = t.user_id
+                 WHERE t.quilt_id = ? AND t.deleted = 0 ORDER BY t.tile_id',
+                [$quiltId]
+            );
+        }
+
+        // Both axes include the adjacent coordinates after applying the quilt's wrap rules.
+        public function selectNeighborhood(int $id, array $xs, array $ys, bool $images = false): array
+        {
+            $fields = 'matrix_x, matrix_y, tile_id, visibility, user_id, comment' . ($images ? ', data_tile' : '');
+            $rows = $this->sqlRead(
+                "SELECT $fields FROM tiles WHERE quilt_id = ? AND deleted = 0
+                 AND matrix_x IN (?, ?, ?) AND matrix_y IN (?, ?, ?) ORDER BY tile_id",
+                [$id, ...$xs, ...$ys]
+            );
+            $cells = [];
+            foreach ($rows as $row) {
+                $cells[$row['matrix_x']][$row['matrix_y']] ??= $row;
+            }
+            return $cells;
+        }
 
         public function findByQuiltAndMatrixNotDeleted(int $quiltId, int $x, int $y): ?array
         {
@@ -35,11 +60,43 @@
             ]);
         }
 
-        public function selectRandomVisibleByQuilt(int $quiltId): array
+        public function hasCompleteGrid(int $quiltId, int $width, int $height): bool
         {
+            // Each in-bounds position must have exactly one approved submission.
+            $rows = $this->sqlRead(
+                'SELECT matrix_x, matrix_y, visibility FROM tiles WHERE quilt_id = ? AND deleted = 0',
+                [$quiltId]
+            );
+            if ($width < 1 || $height < 1 || count($rows) !== $width * $height) {
+                return false;
+            }
+            $seen = [];
+            foreach ($rows as $row) {
+                $x = $row['matrix_x'];
+                $y = $row['matrix_y'];
+                if ($row['visibility'] < 0 || $x < 1 || $x > $width || $y < 1 || $y > $height || isset($seen[$x][$y])) {
+                    return false;
+                }
+                $seen[$x][$y] = true;
+            }
+            return true;
+        }
+
+        public function findMetadataById(int $id): ?array
+        {
+            $fields = implode(', ', array_diff($this->fields, ['data_tile']));
+            return $this->selectWhereRow(['tile_id' => $id], '', ['fields' => $fields]);
+        }
+
+        public function selectImagesByIds(int $quiltId, array $ids): array
+        {
+            if (!$ids) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
             return $this->sqlRead(
-                'SELECT * FROM tiles WHERE quilt_id = ? AND deleted = ? ORDER BY RAND()',
-                [$quiltId, '0']
+                "SELECT tile_id, matrix_x, matrix_y, data_tile FROM tiles WHERE quilt_id = ? AND deleted = 0 AND tile_id IN ($in)",
+                [$quiltId, ...$ids]
             );
         }
 
@@ -54,7 +111,7 @@
         public function selectPendingApprovalsByUser(int $userId, int $offset, int $limit): array
         {
             return $this->sqlRead(
-                "SELECT * FROM tiles WHERE quilt_id IN (SELECT quilt_id FROM quilts_permissions WHERE user_id = ?) AND visibility = '-1' ORDER BY tile_id DESC" . $this->buildLimitOffsetClause($limit, $offset),
+                "SELECT tile_id, quilt_id, matrix_x, matrix_y, user_id, comment FROM tiles WHERE quilt_id IN (SELECT quilt_id FROM quilts_permissions WHERE user_id = ?) AND visibility = '-1' AND deleted = 0 ORDER BY tile_id DESC" . $this->buildLimitOffsetClause($limit, $offset),
                 [$userId]
             );
         }
@@ -93,7 +150,7 @@
         public function countPendingApprovalsByUser(int $userId): int
         {
             $row = $this->sqlReadRow(
-                "SELECT COUNT(*) AS count FROM tiles WHERE quilt_id IN (SELECT quilt_id FROM quilts_permissions WHERE user_id = ?) AND visibility = '-1'",
+                "SELECT COUNT(*) AS count FROM tiles WHERE quilt_id IN (SELECT quilt_id FROM quilts_permissions WHERE user_id = ?) AND visibility = '-1' AND deleted = 0",
                 [$userId]
             );
 
@@ -137,6 +194,7 @@
             return $this->selectWhereRow([
                 'tile_id' => $tileId,
                 'visibility' => '-1',
+                'deleted' => 0,
             ]);
         }
 
@@ -194,14 +252,13 @@
             ]);
         }
 
-        public function approveTile(int $tileId): void
+        public function decidePendingTile(int $tileId, bool $approve): bool
         {
-            $this->updateWhere(['visibility' => '0'], ['tile_id' => $tileId]);
-        }
-
-        public function rejectTile(int $tileId): void
-        {
-            $this->updateWhere(['visibility' => '0', 'deleted' => '1'], ['tile_id' => $tileId]);
+            // Ignore a stale form if another moderator already handled the tile.
+            return $this->updateWhere(
+                ['visibility' => 0, 'deleted' => $approve ? 0 : 1, 'cache_display' => 0],
+                ['tile_id' => $tileId, 'visibility' => -1, 'deleted' => 0]
+            ) === 1;
         }
 
         public function updateComment(int $tileId, string $comment): void
@@ -219,29 +276,34 @@
             $this->updateWhere(['visibility' => $visibility], ['tile_id' => $tileId]);
         }
 
-        public function setCacheDisplay(int $tileId, int $cacheDisplay): void
+        public function setCacheDisplayForTiles(int $quiltId, array $ids, int $display): void
         {
-            $this->updateWhere(['cache_display' => $cacheDisplay], ['tile_id' => $tileId]);
+            if ($ids) {
+                $in = implode(',', array_fill(0, count($ids), '?'));
+                $this->sqlWrite("UPDATE tiles SET cache_display = ? WHERE quilt_id = ? AND deleted = 0 AND tile_id IN ($in)",
+                    [$display, $quiltId, ...$ids]);
+            }
         }
 
-        public function selectCachedByUser(int $userId, int $limit = 0, int $offset = 0): array
+        public function countCachedByUser(int $userId): int
         {
-            return $this->selectWhere(['user_id' => $userId, 'deleted' => '0', 'cache_display' => '1'], 'tile_id DESC', $limit, ['offset' => $offset]);
+            return $this->count(['user_id' => $userId, 'deleted' => 0, 'visibility >=' => 0, 'cache_display' => 1]);
         }
 
-        public function selectNonCachedByUser(int $userId): array
+        public function countNonCachedByUser(int $userId): int
         {
-            return $this->selectWhere(['user_id' => $userId, 'deleted' => '0', 'cache_display' => '0']);
+            return $this->count(['user_id' => $userId, 'deleted' => 0, 'cache_display' => 0]);
         }
 
-        public function selectByUserNotDeletedPage(int $userId, int $limit, int $offset): array
+        public function selectTilePageByUser(int $userId, int $limit, int $offset, bool $cachedOnly = false): array
         {
-            return $this->selectWhere(
-                ['user_id' => $userId, 'deleted' => '0'],
-                'tile_id DESC',
-                $limit,
-                ['offset' => $offset]
-            );
+            $sql = 'SELECT t.tile_id, t.user_id, t.quilt_id, t.comment, q.tile_width, q.tile_height, m.username
+                    FROM tiles t LEFT JOIN quilts q ON q.id = t.quilt_id LEFT JOIN members m ON m.id = t.user_id
+                    WHERE t.user_id = ? AND t.deleted = 0';
+            if ($cachedOnly) {
+                $sql .= ' AND t.visibility >= 0 AND t.cache_display = 1';
+            }
+            return $this->sqlRead($sql . ' ORDER BY t.tile_id DESC' . $this->buildLimitOffsetClause($limit, $offset), [$userId]);
         }
 
         public function incrementViews(int $tileId): void

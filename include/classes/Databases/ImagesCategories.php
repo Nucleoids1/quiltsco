@@ -5,7 +5,7 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['id', 'name', 'name_en', 'name_fr', 'name_sp', 'worksafe'];
+        protected array $fields = ['id', 'name', 'worksafe'];
         protected string $primaryKey = 'id';
         protected string $tableName = 'images_categories';
 

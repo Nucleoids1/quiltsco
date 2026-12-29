@@ -29,7 +29,7 @@ echo '<option value="?s=quilts_moderate&status=inactive"' . ($statusFilter == 'i
 echo '</select>';
 echo '</div>';
 
-$quiltsPermissionsRows = (new \Databases\QuiltsPermissions())->selectByUserOrderedByQuiltDesc($GLOBALS['auth']['id']);
+$quiltsPermissionsRows = (new \Databases\QuiltsPermissions())->selectModerationByUser($GLOBALS['auth']['id']);
 if ($quiltsPermissionsRows) {
     $filteredQuiltsPermissionsRows = [];
     foreach ($quiltsPermissionsRows as $quiltsPermissionsRow) {
@@ -70,54 +70,51 @@ if ($quiltsPermissionsRows) {
         echo '<th style="text-align:right;">Moderation</th>';
         echo '</tr>';
         foreach ($filteredQuiltsPermissionsRows as $quiltsPermissionsRow) {
-            $quiltsRow = (new \Databases\Quilts())->findById($quiltsPermissionsRow['quilt_id']);
-            if ($quiltsRow) {
-                echo '<tr>';
-                echo '<td style="width: 28%; min-width: 220px;">' . makeLink('?s=quilt&i=' . $quiltsRow['id'], $quiltsRow['name']) . '</td>';
-                echo '<td style="width: 10%;"><span class="quilts-moderate-meta">' . $quiltsRow['quilt_width'] . ' x ' . $quiltsRow['quilt_height'] . '</span></td>';
-                echo '<td style="width: 10%;"><span class="quilts-moderate-meta">' . $quiltsRow['tile_width'] . ' x ' . $quiltsRow['tile_height'] . '</span></td>';
-                echo '<td style="width: 14%;"><span class="quilts-moderate-meta">' . niceDate($quiltsRow['posted_on']) . '</span></td>';
-                echo '<td style="width: 14%;"><span class="quilts-moderate-meta">' . niceDate($quiltsRow['modified_on']) . '</span></td>';
-                echo '<td class="quilts-moderate-actions">';
-                if ($quiltsPermissionsRow['active']) {
-                    echo '<span class="chip quilts-moderate-status-active">Active</span>';
-                    echo '<span class="chip">' . makePostLink('?a=quilt_moderator_active&i=' . $quiltsRow['id'], 'Deactivate') . '</span>';
-                } else {
-                    echo '<span class="chip quilts-moderate-status-inactive">Inactive</span>';
-                    echo '<span class="chip">' . makePostLink('?a=quilt_moderator_active&i=' . $quiltsRow['id'], 'Activate') . '</span>';
+            $quiltsRow = $quiltsPermissionsRow;
+            echo '<tr>';
+            echo '<td style="width: 28%; min-width: 220px;">' . makeLink('?s=quilt&i=' . $quiltsRow['id'], $quiltsRow['name']) . '</td>';
+            echo '<td style="width: 10%;"><span class="quilts-moderate-meta">' . $quiltsRow['quilt_width'] . ' x ' . $quiltsRow['quilt_height'] . '</span></td>';
+            echo '<td style="width: 10%;"><span class="quilts-moderate-meta">' . $quiltsRow['tile_width'] . ' x ' . $quiltsRow['tile_height'] . '</span></td>';
+            echo '<td style="width: 14%;"><span class="quilts-moderate-meta">' . niceDate($quiltsRow['posted_on']) . '</span></td>';
+            echo '<td style="width: 14%;"><span class="quilts-moderate-meta">' . niceDate($quiltsRow['modified_on']) . '</span></td>';
+            echo '<td class="quilts-moderate-actions">';
+            if ($quiltsPermissionsRow['active']) {
+                echo '<span class="chip quilts-moderate-status-active">Active</span>';
+                echo '<span class="chip">' . makePostLink('?a=quilt_moderator_active&i=' . $quiltsRow['id'], 'Deactivate') . '</span>';
+            } else {
+                echo '<span class="chip quilts-moderate-status-inactive">Inactive</span>';
+                echo '<span class="chip">' . makePostLink('?a=quilt_moderator_active&i=' . $quiltsRow['id'], 'Activate') . '</span>';
+            }
+            if ($quiltsPermissionsRow['permission'] == 'root') {
+                $tilesCount = $quiltsRow['tile_count'];
+                $tilesPendingCount = $quiltsRow['pending_count'];
+                if (!$tilesCount && !$tilesPendingCount) {
+                    echo '<span class="chip">' . makePostLink('?a=quilt_delete&i=' . $quiltsRow['id'], 'Delete', 'Delete this quilt?') . '</span>';
                 }
-                if ($quiltsPermissionsRow['permission'] == 'root') {
-                    $tilesCount = (new \Databases\Tiles())->countByQuilt($quiltsRow['id']);
-                    $tilesPendingCount = (new \Databases\TilesPending())->countByQuilt($quiltsRow['id']);
-                    if (!$tilesCount && !$tilesPendingCount) {
-                        echo '<span class="chip">' . makePostLink('?a=quilt_delete&i=' . $quiltsRow['id'], 'Delete', 'Delete this quilt?') . '</span>';
-                    }
-                    if ($quiltsRow['finished'] == 0) {
-                        echo '<span class="chip">' . makeLink('?s=quilt_edit&i=' . $quiltsRow['id'], 'Edit') . '</span>';
-                    } else {
-                        echo '<span class="chip">Edit</span>';
-                    }
-                    if ($quiltsRow['finished'] == 0) {
-                        if (!$tilesPendingCount) {
-                            $number = $quiltsRow['quilt_width'] * $quiltsRow['quilt_height'];
-                            $tilesDisplayCount = (new \Databases\Tiles())->countByQuiltNotDeleted($quiltsRow['id']);
-                            if ($number == $tilesDisplayCount) {
-                                echo '<span class="chip">' . makePostLink('?a=quilt_finished&i=' . $quiltsRow['id'], 'Mark Finished') . '</span>';
-                            } else {
-                                echo '<span class="chip">Mark Finished</span>';
-                            }
+                if ($quiltsRow['finished'] == 0) {
+                    echo '<span class="chip">' . makeLink('?s=quilt_edit&i=' . $quiltsRow['id'], 'Edit') . '</span>';
+                } else {
+                    echo '<span class="chip">Edit</span>';
+                }
+                if ($quiltsRow['finished'] == 0) {
+                    if (!$tilesPendingCount) {
+                        $size = $quiltsRow['quilt_width'] * $quiltsRow['quilt_height'];
+                        if ($size > 0 && $quiltsRow['current_count'] == $size && $quiltsRow['approved_positions'] == $size) {
+                            echo '<span class="chip">' . makePostLink('?a=quilt_finished&i=' . $quiltsRow['id'], 'Mark Finished') . '</span>';
                         } else {
                             echo '<span class="chip">Mark Finished</span>';
                         }
                     } else {
-                        echo '<span class="chip">Finished</span>';
+                        echo '<span class="chip">Mark Finished</span>';
                     }
                 } else {
-                    echo '<span class="chip">Moderator Only</span>';
+                    echo '<span class="chip">Finished</span>';
                 }
-                echo '</td>';
-                echo '</tr>';
+            } else {
+                echo '<span class="chip">Moderator Only</span>';
             }
+            echo '</td>';
+            echo '</tr>';
         }
         echo '</table>';
         echo '</div>';

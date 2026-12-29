@@ -44,7 +44,7 @@ if ($quiltsRows) {
         echo boxImageBottom();
         echo '</td><td class="inside" style="padding-left: 10px; font-size: 1.0rem; vertical-align: top;">';
         echo '<a href="?s=quilt&i=' . $quiltsRow['id'] . '" style="font-weight: bold;">' . $quiltsRow['name'] . '</a><br />' . "\r\n";
-        quiltInformation($quiltsRow['id']);
+        quiltInformation($quiltsRow, $quiltsRow['stats']);
         echo '</td></tr></table>' . "\r\n";
     }
     echo '</div>' . "\r\n";

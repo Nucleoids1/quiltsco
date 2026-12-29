@@ -6,7 +6,7 @@
     if ($_id)
     {
         $tilesRow = (new \Databases\Tiles())->findById($_id);
-        if ($tilesRow)
+        if ($tilesRow && !$tilesRow['deleted'])
         {
             list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y']);
             if ($display)

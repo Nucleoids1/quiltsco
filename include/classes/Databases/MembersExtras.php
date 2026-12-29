@@ -5,7 +5,7 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = false;
-        protected array $fields = ['user_id', 'language', 'fullname', 'gender', 'seeking', 'birthday', 'birthday_year', 'birthday_month_day', 'country', 'region', 'city', 'latitude', 'longitude', 'profile_headline', 'profile', 'website', 'aim', 'icq', 'msn', 'gtalk', 'yahoo', 'privacy', 'notification', 'display_email', 'views', 'views_ip'];
+        protected array $fields = ['user_id', 'fullname', 'gender', 'birthday', 'country', 'region', 'city', 'latitude', 'longitude', 'profile', 'website', 'aim', 'icq', 'msn', 'gtalk', 'yahoo', 'privacy', 'notification'];
         protected string $primaryKey = 'user_id';
         protected string $tableName = 'members_extras';
 

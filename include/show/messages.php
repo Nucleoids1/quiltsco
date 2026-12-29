@@ -11,7 +11,7 @@ $_page = getInt('p', 1);
 $_user = get('u');
 
 if ($_user) {
-    $membersRow = (new \Databases\Members())->findById(getUserId($_user));
+    $membersRow = (new \Databases\Members())->findByUsername($_user);
     if ($membersRow) {
         $userId = $membersRow['id'];
         $userName = $membersRow['username'];
@@ -31,7 +31,7 @@ include('../include/parts/header.php');
 if ($userId) {
     (new \Databases\MessagesEmail())->deleteByUserIdAndLinkId($GLOBALS['auth']['id'], $userId);
     (new \Databases\Messages())->markConversationViewed($userId, $GLOBALS['auth']['id']);
-    $membersRow = (new \Databases\Members())->findById($userId);
+    $viewerImageId = getMainImageId($GLOBALS['auth']['id']);
     $userImageId = $membersRow['main_image_id'];
     $historyCount = (new \Databases\Messages())->countConversationVisibleToUser($userId, $GLOBALS['auth']['id']);
     $pages = '';
@@ -56,7 +56,7 @@ if ($userId) {
     echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
     echo '<td style="width: ' . (THUMB_WIDTH) . 'px; vertical-align: top;">';
     echo boxImageTop('margin: 0px 5px 0px 0px;');
-    echo '<a href="' . safeUrl('?s=profile&u=' . $_user) . '"><img src="?g=thumb&i=' . getMainImageId(getUserId($_user)) . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+    echo '<a href="' . safeUrl('?s=profile&u=' . $_user) . '"><img src="?g=thumb&i=' . $userImageId . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
     echo boxImageBottom();
     echo '</td>';
     echo '<td style="vertical-align: top;" class="inside">';
@@ -88,7 +88,7 @@ if ($userId) {
                 echo '</td>';
                 echo '<td style="width: ' . THUMB_WIDTH . 'px; vertical-align: top;">';
                 echo boxImageTop('margin: 0px 0px 0px 5px;');
-                echo '<a href="' . safeUrl('?s=profile&u=' . $GLOBALS['auth']['username']) . '"><img src="?g=thumb&i=' . getMainImageId(getUserId($GLOBALS['auth']['username'])) . '" alt="Profile photo of ' . safeAttr($GLOBALS['auth']['username']) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+                echo '<a href="' . safeUrl('?s=profile&u=' . $GLOBALS['auth']['username']) . '"><img src="?g=thumb&i=' . $viewerImageId . '" alt="Profile photo of ' . safeAttr($GLOBALS['auth']['username']) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
                 echo boxImageBottom();
                 echo '</td>';
                 echo '</tr></table>';
@@ -97,7 +97,7 @@ if ($userId) {
                 echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
                 echo '<td style="width: ' . THUMB_WIDTH . 'px; vertical-align: top;">';
                 echo boxImageTop('margin: 0px 5px 0px 0px;');
-                echo '<a href="' . safeUrl('?s=profile&u=' . $_user) . '"><img src="?g=thumb&i=' . getMainImageId(getUserId($_user)) . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+                echo '<a href="' . safeUrl('?s=profile&u=' . $_user) . '"><img src="?g=thumb&i=' . $userImageId . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
                 echo boxImageBottom();
                 echo '</td>';
                 echo '<td style="vertical-align: top;" class="inside">';
@@ -125,26 +125,20 @@ if ($userId) {
             if ($i++) {
                 echo '<div style="padding: 5px 0px 0px 0px;"></div>';
             }
-            $username = getUsername($messagesIndexRow['sender_id']);
-            $messagesNewCount = (new \Databases\Messages())->countUnreadBySenderAndRecipient($messagesIndexRow['sender_id'], $GLOBALS['auth']['id']);
+            $username = isset($messagesIndexRow['username']) ? capitalize($messagesIndexRow['username']) : 'System';
+            $messagesNewCount = $messagesIndexRow['unread'];
             echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
             echo '<td style="width: 90px; vertical-align: top;">';
             echo boxImageTop('margin: 0px 5px 0px 0px;');
-            echo '<a href="' . safeUrl('?s=messages&u=' . $username) . '"><img src="?g=thumb&i=' . getMainImageId($messagesIndexRow['sender_id']) . '" alt="Profile photo of ' . safeAttr($username) . '" style="width: 80px; height: 60px; border: 0px;"></a>';
+            echo '<a href="' . safeUrl('?s=messages&u=' . $username) . '"><img src="?g=thumb&i=' . ($messagesIndexRow['main_image_id'] ?? 0) . '" alt="Profile photo of ' . safeAttr($username) . '" style="width: 80px; height: 60px; border: 0px;"></a>';
             echo boxImageBottom();
             echo '</td>';
             echo '<td style="vertical-align: top;" class="inside">';
             echo '<span style="font-size: 1.0rem; font-weight: bold;">' . makeLink(safeUrl('?s=messages&u=' . $username), safeAttr($username) . ' @ ' . ($messagesIndexRow['last_received'] == '0000-00-00 00:00:00' ? 'Waiting For Reply' : niceDate($messagesIndexRow['last_received'], 'M j Y, g:ia')));
             echo $messagesNewCount > 0 ? ' [NEW]' : '';
             echo '</span><br />';
-            $messagesRow = null;
-            if ($messagesIndexRow['message_id_received'] > 0) {
-                $messagesRow = (new \Databases\Messages())->findById($messagesIndexRow['message_id_received']);
-            } elseif ($messagesIndexRow['message_id_sent'] > 0) {
-                $messagesRow = (new \Databases\Messages())->findById($messagesIndexRow['message_id_sent']);
-            }
-            if ($messagesRow) {
-                echo wordWrapNew(safeHtml(closestWord($messagesRow['body'], 400)), 0);
+            if (isset($messagesIndexRow['body'])) {
+                echo wordWrapNew(safeHtml(closestWord($messagesIndexRow['body'], 400)), 0);
             }
             echo '</td>';
             echo '</table>';

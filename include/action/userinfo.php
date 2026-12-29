@@ -1,7 +1,7 @@
 <?php
     $_aim = post('aim');
-    $_city = post('city');
-    $_country = post('country');
+    $_city = postInt('city');
+    $_country = postInt('country');
     $_day = postInt('day');
     $_fullName = post('fullname');
     $_gender = postInt('gender');
@@ -11,7 +11,7 @@
     $_msn = post('msn');
     $_notification = postInt('notification');
     $_privacy = postInt('privacy');
-    $_region = post('region');
+    $_region = postInt('region');
     $_website = post('website');
     $_yahoo = post('yahoo');
     $_year = postInt('year');
@@ -40,7 +40,7 @@
     $cityId = $regionId = $countryId = 0;
     $cityName = $regionName = $countryName = '';
 
-    $geoCitiesRow = (new \Databases\GeoCities())->findById($_city);
+    $geoCitiesRow = $_city ? (new \Databases\GeoCities())->findById($_city) : null;
     if ($geoCitiesRow)
     {
         $cityId = $geoCitiesRow['city_id'];

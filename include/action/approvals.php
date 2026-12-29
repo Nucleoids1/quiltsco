@@ -1,32 +1,27 @@
 <?php
+    require_once('../include/functions/create_quilt_image_cache.php');
+
     $_id = getInt('i');
-    $_reason = post('reason');
+    $_reason = trim(post('reason'));
     $_todo = post('todo');
 
-    $tilesRow = (new \Databases\Tiles())->findPendingById($_id);
-    if ($tilesRow)
+    $tiles = new \Databases\Tiles();
+    $tile = $tiles->findPendingById($_id);
+    $moderatorId = $GLOBALS['auth']['id'];
+    if ($tile && in_array($_todo, ['0', '1'], true)
+        && (new \Databases\QuiltsPermissions())->hasPermissionByUserAndQuilt($moderatorId, $tile['quilt_id']))
     {
-        $quiltsPermissionsRow = (new \Databases\QuiltsPermissions())->findByUserAndQuilt($GLOBALS['auth']['id'], $tilesRow['quilt_id']);
-        if ($quiltsPermissionsRow && ($_todo == 0 || $_todo == 1))
+        $approve = $_todo === '1';
+        if ($tiles->decidePendingTile($_id, $approve))
         {
-            if ($_todo == 0)
+            createQuiltImageCache($tile['quilt_id']);
+            if ($_reason !== '' && $moderatorId != $tile['user_id'])
             {
-                (new \Databases\Tiles())->rejectTile($_id);
-            }
-            elseif ($_todo == 1)
-            {
-                (new \Databases\Tiles())->approveTile($_id);
-            }
-            if ($_reason)
-            {
-                if ($GLOBALS['auth']['id'] != $tilesRow['user_id'])
-                {
-                    (new \Databases\Messages())->sendMessage(
-                        $GLOBALS['auth']['id'],
-                        $tilesRow['user_id'],
-                        '[' . ($_todo == 0 ? 'Rejected' : 'Approved') . '] About Tile #' . $tilesRow['tile_id'] . ' With Comment: ' . ($tilesRow['comment'] ? $tilesRow['comment'] : 'No Comment') . "\r\n\r\b" . $_reason
-                    );
-                }
+                $subject = '[' . ($approve ? 'Approved' : 'Rejected') . '] About Tile #' . $_id;
+                $comment = $tile['comment'] ?: 'No Comment';
+                (new \Databases\Messages())->sendMessage(
+                    $moderatorId, $tile['user_id'], $subject . ' With Comment: ' . $comment . "\r\n\r\n" . $_reason
+                );
             }
         }
     }

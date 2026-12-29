@@ -12,24 +12,26 @@ function wordWrapNew($sentince, $nl2br = 0, $chars = 50)
     }
     $words = explode(' ', $sentince);
     foreach ($words as $word) {
-        if ($word) {
-            if (strstr(strtolower($word), 'http://') !== false || strstr(strtolower($word), 'https://') !== false || strstr(strtolower($word), '.com') !== false || strstr(strtolower($word), '.org') !== false || strstr(strtolower($word), '.net') !== false) {
-                if (strlen($word) <= 40) {
-                    if (strstr(strtolower($word), '@')) {
-                        $return .= ($return ? ' ' : '') . '<a href="mailto:">' . $word . '</a>';
-                    } else {
-                        $return .= ($return ? ' ' : '') . '<a href="' . (substr($word, 0, 7) == 'http://' ? '' : (substr($word, 0, 7) == 'https://' ? '' : 'https://')) . $word . '">' . (substr($word, 0, 7) == 'http://' ? '' : (substr($word, 0, 7) == 'https://' ? '' : 'https://')) . $word . '</a>';
-                    }
-                } else {
-                    if (strstr(strtolower($word), '@')) {
-                        $return .= ($return ? ' ' : '') . '[<a href="mailto:">email</a>]';
-                    } else {
-                        $return .= ($return ? ' ' : '') . '[<a href="' . (substr($word, 0, 7) == 'http://' ? '' : (substr($word, 0, 7) == 'https://' ? '' : 'https://')) . $word . '">link</a>]';
-                    }
-                }
-            } else {
-                $return .= ($return ? ' ' : '') . wordwrap($word, $chars, ' ', 1);
-            }
+        if ($word === '') {
+            continue;
+        }
+
+        $return .= $return === '' ? '' : ' ';
+        $isEmail = filter_var($word, FILTER_VALIDATE_EMAIL) !== false;
+        $hasScheme = preg_match('~^https?://~i', $word);
+        $isDomain = preg_match('~^[a-z0-9.-]+\.(?:com|org|net)(?:[/?#:]|$)~i', $word);
+        if (!$isEmail && !$hasScheme && !$isDomain) {
+            $return .= wordwrap($word, $chars, ' ', true);
+            continue;
+        }
+
+        // Callers pass HTML-escaped message text. Escape attribute values exactly once.
+        $url = $isEmail ? 'mailto:' . $word : ($hasScheme ? $word : 'https://' . $word);
+        $href = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+        if (strlen($word) > 40) {
+            $return .= '[<a href="' . $href . '">' . ($isEmail ? 'email' : 'link') . '</a>]';
+        } else {
+            $return .= '<a href="' . $href . '">' . ($isEmail ? $word : $href) . '</a>';
         }
     }
     if ($nl2br) {

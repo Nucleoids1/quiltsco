@@ -10,6 +10,18 @@
         protected string $tableName = 'community_messages_updates';
 
 
+        public function selectByMessageIds(array $ids): array
+        {
+            if (!$ids) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            return $this->sqlRead(
+                "SELECT * FROM community_messages_updates WHERE message_id IN ($in) ORDER BY message_id, update_posted_on, update_id",
+                $ids
+            );
+        }
+
         public function selectByMessageId(int $messageId): array
         {
             return $this->selectWhere([

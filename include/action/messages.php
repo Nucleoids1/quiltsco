@@ -50,29 +50,9 @@
         die;
     }
 
-    $mysqlInsertId = (new \Databases\Messages())->sendMessage($GLOBALS['auth']['id'], $userId, $_body);
+    (new \Databases\Messages())->sendMessage($GLOBALS['auth']['id'], $userId, $_body);
 
-    $messagesIndexRow = (new \Databases\MessagesIndex())->findBySenderAndReceiver($GLOBALS['auth']['id'], $userId);
-    if ($messagesIndexRow)
-    {
-        (new \Databases\MessagesIndex())->updateLastReceived($GLOBALS['auth']['id'], $userId, date('Y-m-d H:i:s', server('REQUEST_TIME')), $mysqlInsertId);
-    }
-    else
-    {
-        (new \Databases\MessagesIndex())->trackMessageReceived($GLOBALS['auth']['id'], $userId, $mysqlInsertId);
-    }
-
-    $messagesIndexRow = (new \Databases\MessagesIndex())->findByReceiverAndSender($GLOBALS['auth']['id'], $userId);
-    if ($messagesIndexRow)
-    {
-        (new \Databases\MessagesIndex())->updateLastSent($GLOBALS['auth']['id'], $userId, date('Y-m-d H:i:s', server('REQUEST_TIME')), $mysqlInsertId);
-    }
-    else
-    {
-        (new \Databases\MessagesIndex())->trackMessageSent($GLOBALS['auth']['id'], $userId, $mysqlInsertId);
-    }
-
-    $membersExtrasRow = (new \Databases\MembersExtras())->findByUserId($userId);
+    $membersExtrasRow = (new \Databases\MembersExtras())->findWithNotificationByUserId($userId);
     if ($membersExtrasRow)
     {
         $messagesEmailRow = (new \Databases\MessagesEmail())->findByUserIdAndLinkId($userId, $GLOBALS['auth']['id']);

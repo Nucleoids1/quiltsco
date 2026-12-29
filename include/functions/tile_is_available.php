@@ -1,14 +1,15 @@
 <?php
-function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0)
+require_once __DIR__ . '/../classes/QuiltGrid.php';
+
+function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0, ?QuiltGrid $grid = null)
 {
-    $quiltsRow = (new \Databases\Quilts())->findById($id);
+    $viewerId = $GLOBALS['auth']['id'];
+    if ($grid && ($grid->quilt['id'] != $id || $grid->viewerId != $viewerId)) {
+        throw new InvalidArgumentException('Quilt or viewer does not match the loaded grid.');
+    }
+    $quiltsRow = $grid->quilt ?? (new \Databases\Quilts())->findMetadataById($id);
     if ($quiltsRow) {
-        $admin = 0;
-        if ($noadmin == 0) {
-            if ((new \Databases\QuiltsPermissions())->hasActivePermissionByUserAndQuilt($GLOBALS['auth']['id'], $id)) {
-                $admin = 1;
-            }
-        }
+        $admin = !$noadmin && ($grid->admin ?? (new \Databases\QuiltsPermissions())->hasActivePermissionByUserAndQuilt($viewerId, $id));
         $displayAvailable = 0;
         $displayHidden = 0;
         $displayNone = 0;
@@ -33,45 +34,53 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0)
             if ($yPlus > $quiltsRow['quilt_height']) {
                 $yPlus = 1;
             }
-            if ($y < 1) {
+            if ($yMinus < 1) {
                 $yMinus = $quiltsRow['quilt_height'];
             }
         }
+        // The grid already has all neighbors. Standalone requests need at most nine metadata rows.
+        if ($grid) {
+            $tileAt = $grid->tileAt(...);
+            $pendingAt = $grid->pendingAt(...);
+        } else {
+            $cells = (new \Databases\Tiles())->selectNeighborhood($id, [$xMinus, $x, $xPlus], [$yMinus, $y, $yPlus]);
+            $tileAt = static fn($x, $y) => $cells[$x][$y] ?? null;
+            $pendingAt = static fn($x, $y) => (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $x, $y);
+        }
+        $tileMiddleCenter = $tileAt($x, $y);
         if ($y < 1 || $x < 1 || $x > $quiltsRow['quilt_width'] || $y > $quiltsRow['quilt_height']) {
             $displayNone = 1;
         } elseif ($quiltsRow['finished']) {
-            $tileMiddleCenter = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $x, $y);
-            if ($tileMiddleCenter['visibility'] == -1) {
+            if (!$tileMiddleCenter) {
+                $displayUnavailable = 1;
+            } elseif ($tileMiddleCenter['visibility'] == -1) {
                 $displayPendingApproval = 1;
             } else {
                 $displayTile = 1;
             }
         } else {
-            //CHECK IS THE QUILT HAS NOT BEEN STARTED YET AND LET ANY TILE BE AVAILABLE
-            $numTile = (new \Databases\Tiles())->countByQuiltNotDeleted($id);
-            $numPending = (new \Databases\TilesPending())->countByQuilt($id);
-            if ($numTile || $numPending) {
+            $started = $grid
+                ? $grid->started()
+                : ($cells || (new \Databases\Tiles())->countByQuiltNotDeleted($id) || (new \Databases\TilesPending())->countByQuilt($id));
+            if ($started) {
                 //LOAD SURROUNDING TILES INTO MEMORY
-                $tileTopCenter = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $x, $yMinus);
-                $tileMiddleLeft = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $xMinus, $y);
-                $tileMiddleCenter = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $x, $y);
-                $tileMiddleRight = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $xPlus, $y);
-                $tileBottomCenter = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $x, $yPlus);
-                //LOAD PENDING TILES INTO MEMORY
-                $pendingTopCenter = (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $x, $yMinus);
-                $pendingMiddleLeft = (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $xMinus, $y);
-                $pendingMiddleCenter = (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $x, $y);
-                $pendingMiddleRight = (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $xPlus, $y);
-                $pendingBottomCenter = (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $x, $yPlus);
+                $tileTopCenter = $tileAt($x, $yMinus);
+                $tileMiddleLeft = $tileAt($xMinus, $y);
+                $tileMiddleRight = $tileAt($xPlus, $y);
+                $tileBottomCenter = $tileAt($x, $yPlus);
+                $pendingMiddleCenter = $tileMiddleCenter ? null : $pendingAt($x, $y);
+                $canPreview = $tileMiddleCenter && !$noadmin && ($admin || $tileMiddleCenter['user_id'] == $viewerId);
+                $pendingNeighbor = static fn() => $pendingAt($x, $yMinus) || $pendingAt($xMinus, $y)
+                    || $pendingAt($xPlus, $y) || $pendingAt($x, $yPlus);
                 //PROCESS EVERYTHING
                 if ($tileMiddleCenter) {
-                    if ($admin == 1 || $tileMiddleCenter['visibility'] == 1 || $quiltsRow['show_all'] == 1 || ($tileMiddleCenter['user_id'] == $GLOBALS['auth']['id'] && $noadmin == 0)) {
-                        $displayTile = 1;
-                    } elseif ($tileMiddleCenter['visibility'] == -1) {
+                    if ($tileMiddleCenter['visibility'] == -1 && !$canPreview) {
                         $displayPendingApproval = 1;
+                    } elseif ($canPreview || $tileMiddleCenter['visibility'] == 1 || $quiltsRow['show_all'] == 1) {
+                        $displayTile = 1;
                     } elseif ($quiltsRow['show_all'] == 2) {
                         $displayHidden = 1;
-                    } elseif ($pendingTopCenter || $pendingMiddleLeft || $pendingMiddleRight || $pendingBottomCenter) {
+                    } elseif ($pendingNeighbor()) {
                         $displayHidden = 1;
                     } elseif (($yMinus >= 1 && !$tileTopCenter) || ($xMinus >= 1 && !$tileMiddleLeft) || ($xPlus <= $quiltsRow['quilt_width'] && !$tileMiddleRight) || ($yPlus <= $quiltsRow['quilt_height'] && !$tileBottomCenter)) {
                         $displayHidden = 1;
@@ -81,7 +90,7 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0)
                 } elseif ($pendingMiddleCenter) {
                     $displayPending = 1;
                 } else {
-                    if ($pendingTopCenter || $pendingMiddleLeft || $pendingMiddleRight || $pendingBottomCenter) {
+                    if ($pendingNeighbor()) {
                         $displayUnavailable = 1;
                     } elseif (isset($tileTopCenter['visibility']) && $tileTopCenter['visibility'] == -1) {
                         $displayUnavailable = 1;
@@ -121,7 +130,7 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0)
                 }
                 if ($displayAvailable) {
                     //CHECK IF YOU HAVE USED BY THE MAXIMUM TILES YOU CAN WORK ON FOR THIS QUILT
-                    $usedPending = (new \Databases\TilesPending())->countByQuiltAndUser($id, $GLOBALS['auth']['id']);
+                    $usedPending = $grid->viewerPendingCount ?? (new \Databases\TilesPending())->countByQuiltAndUser($id, $GLOBALS['auth']['id']);
                     if ($usedPending >= $quiltsRow['multiple']) {
                         $displayAvailable = 0;
                         $displayUnavailable = 1;
@@ -135,6 +144,10 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0)
         $color = ($temp % 2 == 0) ? '#2E3336' : '#303538';
         $textsize = round(12 * (1 * $zoom), 0);
         $textSizeRem = round($textsize / 12, 4);
+        if ($displayTile || $displayHidden || $displayPendingApproval || $displayPending) {
+            $userId = $displayPending ? $pendingMiddleCenter['user_id'] : $tileMiddleCenter['user_id'];
+            $username = $grid ? $grid->username($userId) : getUsername($userId);
+        }
         //RETURN THE RESULTS
         if ($displayAvailable) {
             if ($GLOBALS['auth']['id']) {
@@ -143,15 +156,15 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0)
                 return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Available</td>');
             }
         } elseif ($displayHidden) {
-            return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Completed By<br />' . makeLink('?s=profile&u=' . getUsername($tileMiddleCenter['user_id']), getUsername($tileMiddleCenter['user_id'])) . '<br />Hidden Until<br />Surrounding Tiles<br />Are Complete</td>');
+            return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Completed By<br />' . makeLink('?s=profile&u=' . $username, $username) . '<br />Hidden Until<br />Surrounding Tiles<br />Are Complete</td>');
         } elseif ($displayNone) {
             return array(0, 0, '<td></td>');
         } elseif ($displayPending) {
-            return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">In Use By<br />' . makeLink('?s=profile&u=' . getUsername($pendingMiddleCenter['user_id']), getUsername($pendingMiddleCenter['user_id'])) . '</td>');
+            return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">In Use By<br />' . makeLink('?s=profile&u=' . $username, $username) . '</td>');
         } elseif ($displayPendingApproval) {
-            return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Completed By<br />' . makeLink('?s=profile&u=' . getUsername($tileMiddleCenter['user_id']), getUsername($tileMiddleCenter['user_id'])) . '<br />Pending<br />Approval<br /></td>');
+            return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Completed By<br />' . makeLink('?s=profile&u=' . $username, $username) . '<br />Pending<br />Approval<br /></td>');
         } elseif ($displayTile) {
-            return array(0, 1, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . '; padding: 0;"><a href="?s=tile&i=' . $tileMiddleCenter['tile_id'] . '"><img src="?g=tile&i=' . $tileMiddleCenter['tile_id'] . '" title="' . safeAttr(getUsername($tileMiddleCenter['user_id'])) . ': ' . safeAttr($tileMiddleCenter['comment']) . '" alt="" style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; border: 0px; display: block;"></a></td>');
+            return array(0, 1, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . '; padding: 0;"><a href="?s=tile&i=' . $tileMiddleCenter['tile_id'] . '"><img src="?g=tile&i=' . $tileMiddleCenter['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tileMiddleCenter['comment']) . '" alt="" style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; border: 0px; display: block;"></a></td>');
         } elseif ($displayUnavailable) {
             return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Unavailable</td>');
         } else {

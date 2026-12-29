@@ -89,7 +89,6 @@ function setMysqlConnectionsForRowCount(\Connectors\Mysql $mysql, array $connect
 {
     $reflection = new ReflectionClass($mysql);
     $connectionsProperty = $reflection->getProperty('connections');
-    $connectionsProperty->setAccessible(true);
     $connectionsProperty->setValue($mysql, $connections);
 }
 

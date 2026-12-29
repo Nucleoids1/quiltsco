@@ -14,11 +14,12 @@ if ($_tileZoom && $_id) {
     die;
 }
 
-$tilesRow = (new \Databases\Tiles())->findById($_id);
-if ($tilesRow) {
-    list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y']);
-    if ($display) {
-        $quiltsRow = (new \Databases\Quilts())->findById($tilesRow['quilt_id']);
+$tilesRow = (new \Databases\Tiles())->findMetadataById($_id);
+if ($tilesRow && !$tilesRow['deleted']) {
+    $quiltsRow = (new \Databases\Quilts())->findMetadataById($tilesRow['quilt_id']);
+    $grid = $quiltsRow ? new QuiltGrid($quiltsRow, $GLOBALS['auth']['id']) : null;
+    if ($grid && ($grid->tileAt($tilesRow['matrix_x'], $tilesRow['matrix_y'])['tile_id'] ?? null) == $_id
+        && tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'], 1, 0, $grid)[1]) {
         if ($quiltsRow['finished']) {
             $GLOBALS['highlight'] = 'finished';
         }
@@ -93,7 +94,7 @@ if ($GLOBALS['auth']['id'] == $tilesRow['user_id']) {
     echo 'Comment: ' . safeHtml($tilesRow['comment']) . '<br />';
     echo '<div style="padding: 10px 0px 0px 0px;"></div>';
 }
-echo 'By: ' . makeLink('?s=profile&u=' . getUsername($tilesRow['user_id']), getUsername($tilesRow['user_id'])) . '<br />';
+echo 'By: ' . makeLink('?s=profile&u=' . $grid->username($tilesRow['user_id']), $grid->username($tilesRow['user_id'])) . '<br />';
 echo 'Checked Out At: ' . niceDate($tilesRow['started_on']) . '<br />';
 echo 'Checked In At: ' . niceDate($tilesRow['posted_on']) . '<br />';
 echo '<div style="padding: 10px 0px 0px 0px;"></div>';
@@ -106,27 +107,27 @@ $tilezoom = cookie('tile_zoom', 1);
 echo '<td style="padding-left: 10px; text-align: right; vertical-align: top;">';
 echo '<table style="border-collapse: collapse; border-spacing: 0;" role="presentation">' . "\r\n";
 echo '<tr>' . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'] - 1, $tilezoom);
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'] - 1, $tilezoom, 0, $grid);
 echo $output . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'] - 1, $tilezoom);
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'] - 1, $tilezoom, 0, $grid);
 echo $output . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] + 1, $tilesRow['matrix_y'] - 1, $tilezoom);
-echo $output . "\r\n";
-echo '</tr>' . "\r\n";
-echo '<tr>' . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'], $tilezoom);
-echo $output . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'], $tilezoom);
-echo $output . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] + 1, $tilesRow['matrix_y'], $tilezoom);
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] + 1, $tilesRow['matrix_y'] - 1, $tilezoom, 0, $grid);
 echo $output . "\r\n";
 echo '</tr>' . "\r\n";
 echo '<tr>' . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'] + 1, $tilezoom);
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'], $tilezoom, 0, $grid);
 echo $output . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'] + 1, $tilezoom);
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'], $tilezoom, 0, $grid);
 echo $output . "\r\n";
-list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] + 1, $tilesRow['matrix_y'] + 1, $tilezoom);
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] + 1, $tilesRow['matrix_y'], $tilezoom, 0, $grid);
+echo $output . "\r\n";
+echo '</tr>' . "\r\n";
+echo '<tr>' . "\r\n";
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'] + 1, $tilezoom, 0, $grid);
+echo $output . "\r\n";
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'] + 1, $tilezoom, 0, $grid);
+echo $output . "\r\n";
+list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] + 1, $tilesRow['matrix_y'] + 1, $tilezoom, 0, $grid);
 echo $output . "\r\n";
 echo '</tr>' . "\r\n";
 echo '</table>' . "\r\n";

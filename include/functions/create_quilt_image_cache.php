@@ -3,25 +3,41 @@ require_once('../include/functions/tile_is_available.php');
 
 function createQuiltImageCache($id)
 {
-    $quiltsRow = (new \Databases\Quilts())->findById($id);
+    $quiltsRow = (new \Databases\Quilts())->findMetadataById($id);
     if ($quiltsRow) {
         $imDest = imagecreatetruecolor($quiltsRow['quilt_width'] * $quiltsRow['tile_width'], $quiltsRow['quilt_height'] * $quiltsRow['tile_height']);
         $transColor = imagecolorallocate($imDest, 0, 0, 1);
         imagefill($imDest, 0, 0, $transColor);
+        $grid = new QuiltGrid($quiltsRow, $GLOBALS['auth']['id']);
+        $tiles = new \Databases\Tiles();
+        $visible = [];
+        $changes = [[], []];
         for ($y = 1; $y <= $quiltsRow['quilt_height']; $y++) {
             for ($x = 1; $x <= $quiltsRow['quilt_width']; $x++) {
-                $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($id, $x, $y);
-                if ($tilesRow) {
-                    list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'], 1, 1);
-                    if ($display) {
-                        (new \Databases\Tiles())->setCacheDisplay($tilesRow['tile_id'], 1);
-                        $imSrc = imagecreatefromstring($tilesRow['data_tile']);
-                        imagecopy($imDest, $imSrc, $x * $quiltsRow['tile_width'] - $quiltsRow['tile_width'], $y * $quiltsRow['tile_height'] - $quiltsRow['tile_height'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['tile_height']);
-                    } else {
-                        (new \Databases\Tiles())->setCacheDisplay($tilesRow['tile_id'], 0);
-                    }
+                $row = $grid->tileAt($x, $y);
+                if (!$row) {
+                    continue;
+                }
+                // Shared images must never include a private owner or moderator preview.
+                $display = tileIsAvailable($id, $x, $y, 1, 1, $grid)[1];
+                if ($display) {
+                    $visible[] = $row['tile_id'];
+                }
+                if ($display != $row['cache_display']) {
+                    $changes[$display][] = $row['tile_id'];
                 }
             }
+        }
+        // Keep only a small batch of binary images in memory at a time.
+        foreach (array_chunk($visible, 16) as $ids) {
+            foreach ($tiles->selectImagesByIds($id, $ids) as $row) {
+                $imSrc = imagecreatefromstring($row['data_tile']);
+                imagecopy($imDest, $imSrc, ($row['matrix_x'] - 1) * $quiltsRow['tile_width'],
+                    ($row['matrix_y'] - 1) * $quiltsRow['tile_height'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['tile_height']);
+            }
+        }
+        foreach ($changes as $display => $ids) {
+            $tiles->setCacheDisplayForTiles($id, $ids, $display);
         }
         $temp = makeCacheCode();
         imagejpeg($imDest, '../temp/' . $temp, 90);

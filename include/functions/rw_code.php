@@ -55,7 +55,8 @@ function replaceEmbededTags($str, $startTag = '[quote]', $endTag = '[/quote]', $
 
 function smileys($str)
 {
-    $communitySmileysRows = (new \Databases\CommunitySmileys())->selectAllByName();
+    static $communitySmileysRows;
+    $communitySmileysRows ??= (new \Databases\CommunitySmileys())->selectAllByName();
     foreach ($communitySmileysRows as $communitySmileysRow) {
         $str = str_ireplace($communitySmileysRow['name'], '<img src="images/smileys/' . $communitySmileysRow['filename'] . '" style="vertical-align: middle;" alt="" />', $str);
     }
@@ -64,21 +65,23 @@ function smileys($str)
 
 function imagesCode($b)
 {
-    $i = 0;
     $b = ' ' . $b;
-    while ($start = strpos($b, '[', $i)) {
-        if ($end = strpos($b, ']', $start)) {
-            $id = substr($b, $start + 1, $end - $start - 1);
-            if (is_numeric($id)) {
-                if ($id > 25) {
-                    $imagesRow = (new \Databases\Images())->findById($id);
-                    if ($imagesRow) {
-                        $b = str_replace('[' . $id . ']', '<a href="?s=gallery_image&i=' . $id . '"><img src="?g=full&i=' . $id . '" alt="Image #' . $id . '" style="width: ' . $imagesRow['width'] . 'px; height: ' . $imagesRow['height'] . 'px; border: 1px solid;" /></a>', $b);
-                    }
-                }
-            }
+    preg_match_all('/\[([^\[\]]+)\]/', $b, $matches);
+    $ids = [];
+    foreach ($matches[1] as $id) {
+        if (is_numeric($id) && $id > 25) {
+            $ids[$id] = (int)$id;
         }
-        $i = $start + 1;
+    }
+    if (!$ids) {
+        return $b;
+    }
+    $images = (new \Databases\Images())->selectDimensionsByIds(array_values(array_unique($ids)));
+    foreach ($ids as $id => $imageId) {
+        $imagesRow = $images[$imageId] ?? null;
+        if ($imagesRow) {
+            $b = str_replace('[' . $id . ']', '<a href="?s=gallery_image&i=' . $id . '"><img src="?g=full&i=' . $id . '" alt="Image #' . $id . '" style="width: ' . $imagesRow['width'] . 'px; height: ' . $imagesRow['height'] . 'px; border: 1px solid;" /></a>', $b);
+        }
     }
     return $b;
 }

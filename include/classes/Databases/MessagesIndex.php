@@ -4,7 +4,7 @@
     class MessagesIndex extends \DatabasesSchemes\PrimaryKeyComposite {
 
         protected string $database = 'quiltsco';
-        protected array $fields = ['receiver_id', 'sender_id', 'last_activity', 'message_id_received', 'message_id_sent'];
+        protected array $fields = ['receiver_id', 'sender_id', 'last_received', 'last_sent', 'message_id_received', 'message_id_sent'];
         protected array $primaryKey = ['receiver_id', 'last_activity', 'sender_id'];
         protected string $tableName = 'messages_index';
 
@@ -26,7 +26,13 @@
         public function selectInboxVisibleToUserPage(int $receiverId, int $offset, int $limit): array
         {
             return $this->sqlRead(
-                'SELECT * FROM messages_index WHERE receiver_id = ? AND sender_id NOT IN (SELECT link_id FROM ignored WHERE user_id = ?) ORDER BY last_received DESC, last_sent DESC, sender_id' . $this->buildLimitOffsetClause($limit, $offset),
+                'SELECT i.*, u.username, u.main_image_id, preview.body,
+                        EXISTS (SELECT 1 FROM messages m WHERE m.sender_id = i.sender_id
+                                AND m.recipiant_id = i.receiver_id AND m.viewed = 0) AS unread
+                 FROM messages_index i LEFT JOIN members u ON u.id = i.sender_id
+                 LEFT JOIN messages preview ON preview.id = COALESCE(NULLIF(i.message_id_received, 0), i.message_id_sent)
+                 WHERE i.receiver_id = ? AND i.sender_id NOT IN (SELECT link_id FROM ignored WHERE user_id = ?)
+                 ORDER BY i.last_received DESC, i.last_sent DESC, i.sender_id' . $this->buildLimitOffsetClause($limit, $offset),
                 [$receiverId, $receiverId]
             );
         }
@@ -37,7 +43,8 @@
                 'sender_id' => $senderId,
                 'receiver_id' => $receiverId,
                 'last_received' => date('Y-m-d H:i:s', server('REQUEST_TIME')),
-                'message_id_received' => $messageId
+                'message_id_received' => $messageId,
+                'message_id_sent' => 0,
             ]);
         }
 
@@ -47,7 +54,8 @@
                 'receiver_id' => $receiverId,
                 'sender_id' => $senderId,
                 'last_sent' => date('Y-m-d H:i:s', server('REQUEST_TIME')),
-                'message_id_sent' => $messageId
+                'message_id_sent' => $messageId,
+                'message_id_received' => 0,
             ]);
         }
 

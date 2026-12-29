@@ -15,9 +15,9 @@ assertSameValue(0, $lintExitCode, 'tile_visibility.php passes php -l syntax chec
 $contents = file_get_contents($path);
 assertTrue($contents !== false, 'tile_visibility.php is readable.');
 if ($contents !== false) {
-    assertContains("postInt('visibility', null, true)", $contents, 'tile_visibility.php reads visibility from POST and allows negative values.');
-    assertContains("getInt('visibility', null, true)", $contents, 'tile_visibility.php falls back to GET visibility and allows negative values.');
-    assertContains('in_array($visibility, array(-1, 0, 1), true)', $contents, 'tile_visibility.php constrains visibility to expected values.');
+    assertContains("postInt('visibility', 2, true)", $contents, 'Read signed POST values with an out-of-range sentinel.');
+    assertFalse(str_contains($contents, "getInt('visibility'"), 'An ordinary GET link cannot change visibility.');
+    assertContains('in_array($_visibility, array(-1, 0, 1), true)', $contents, 'Only supported values are accepted.');
 }
 
 finishTest('action_tile_visibility.php');

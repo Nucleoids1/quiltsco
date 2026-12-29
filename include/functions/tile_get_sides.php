@@ -2,7 +2,7 @@
 function tileGetSides($id, $x, $y, $center = 0)
 {
     $return = '';
-    $quiltsRow = (new \Databases\Quilts())->findById($id);
+    $quiltsRow = (new \Databases\Quilts())->findMetadataById($id);
     if ($quiltsRow) {
         //DO THE WRAP AROUND
         $xPlus = $x + 1;
@@ -21,56 +21,22 @@ function tileGetSides($id, $x, $y, $center = 0)
             if ($yPlus > $quiltsRow['quilt_height']) {
                 $yPlus = 1;
             }
-            if ($y < 1) {
+            if ($yMinus < 1) {
                 $yMinus = $quiltsRow['quilt_height'];
             }
         }
-        //TOP LEFT
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $xMinus, $yMinus);
-        if ($tilesRow) {
-            $return .= 'TL';
-        }
-        //TOP CENTER
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $x, $yMinus);
-        if ($tilesRow) {
-            $return .= 'TC';
-        }
-        //TOP RIGHT
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $xPlus, $yMinus);
-        if ($tilesRow) {
-            $return .= 'TR';
-        }
-        //MIDDLE LEFT
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $xMinus, $y);
-        if ($tilesRow) {
-            $return .= 'ML';
-        }
-        if ($center) {
-            //MIDDLE CENTER
-            $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $x, $y);
-            if ($tilesRow) {
-                $return .= 'MC';
+        $xs = [$xMinus, $x, $xPlus];
+        $ys = [$yMinus, $y, $yPlus];
+        $cells = (new \Databases\Tiles())->selectNeighborhood($id, $xs, $ys);
+        foreach ($ys as $row => $cellY) {
+            foreach ($xs as $col => $cellX) {
+                if (!$center && $row == 1 && $col == 1) {
+                    continue;
+                }
+                if (($cells[$cellX][$cellY]['visibility'] ?? -1) >= 0) {
+                    $return .= 'TMB'[$row] . 'LCR'[$col];
+                }
             }
-        }
-        //MIDDLE RIGHT
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $xPlus, $y);
-        if ($tilesRow) {
-            $return .= 'MR';
-        }
-        //BOTTOM LEFT
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $xMinus, $yPlus);
-        if ($tilesRow) {
-            $return .= 'BL';
-        }
-        //BOTTOM CENTER
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $x, $yPlus);
-        if ($tilesRow) {
-            $return .= 'BC';
-        }
-        //BOTTOM RIGHT
-        $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixVisible($id, $xPlus, $yPlus);
-        if ($tilesRow) {
-            $return .= 'BR';
         }
     }
     return $return;

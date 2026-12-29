@@ -5,31 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../functions/output.php';
 require_once __DIR__ . '/_functions_test_helpers.php';
 
-if (!function_exists('safeUrl')) {
-    function safeUrl($value)
-    {
-        return $value;
-    }
-}
-if (!function_exists('safeAttr')) {
-    function safeAttr($value)
-    {
-        return $value;
-    }
-}
-if (!function_exists('safeJs')) {
-    function safeJs($value)
-    {
-        return "'" . str_replace("'", "\\'", $value) . "'";
-    }
-}
-if (!function_exists('csrfField')) {
-    function csrfField()
-    {
-        return '';
-    }
-}
-
+require_once __DIR__ . '/../functions/general.php';
+require_once __DIR__ . '/../functions/csrf.php';
 
 assertFunctionFileContract('output.php', ['boxOutsideTop', 'boxOutsideBottom', 'boxInsideTop', 'boxInsideBottom', 'boxStyle', 'boxImageTop', 'boxImageBottom', 'makePages', 'overwriteStyle', 'makeButton', 'makeLink', 'makePostLink']);
 
@@ -50,12 +27,17 @@ assertContains("document.location='/go';", $button, 'makeButton includes click l
 assertContains("show_div('panelA')", $button, 'makeButton includes show_div hook when provided.');
 
 $postLink = makePostLink('?a=delete&i=1', 'Delete');
-assertContains('<a href="?a=delete&i=1"', $postLink, 'makePostLink renders an anchor element.');
-assertContains('this.closest(\'form\').submit(); return false;', $postLink, 'makePostLink anchor submits enclosing form.');
-assertContains('class="action_post_link"', $postLink, 'makePostLink includes default class for hover styling.');
+assertContains('<form action="?a=delete&amp;i=1" method="post"', $postLink, 'POST action keeps the query string.');
+assertContains('<button type="submit"', $postLink, 'Link submits without requiring JavaScript.');
+assertContains('name="csrf_token"', $postLink, 'Form includes the validation token.');
+assertContains('class="action_post_link"', $postLink, 'Default styling is available.');
+assertFalse(str_contains($postLink, 'onsubmit='), 'No dialog for a plain action.');
 
-$confirmPostLink = makePostLink('?a=delete&i=1', 'Delete', 'Delete this record?');
-assertContains('if (!confirm(\'Delete this record?\')) { return false; }', $confirmPostLink, 'makePostLink includes confirm guard when provided.');
+$prompt = 'Remove "Alice\'s" tile & comment?';
+$confirmPostLink = makePostLink('?a=delete&i=1', 'Delete', $prompt);
+preg_match('/onsubmit="([^"]+)"/', $confirmPostLink, $handler);
+assertSameValue('return confirm(' . safeJs($prompt) . ');',
+    html_entity_decode($handler[1] ?? '', ENT_QUOTES, 'UTF-8'), 'The complete confirmation survives HTML attribute parsing.');
 
 $styledPostLink = makePostLink('?a=delete&i=1', 'Delete', '', 'color:red;');
 assertFalse(strpos($styledPostLink, 'class="action_post_link"') !== false, 'makePostLink does not force class when custom style is provided.');

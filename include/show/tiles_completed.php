@@ -17,39 +17,39 @@ $pages = '<span class="pages">Page: ' . pages('?s=tiles_completed', $_page, $pag
 
 <div class="content" style="padding: 0px 5px 5px 5px;">
     <?php
-    $tilesRows = (new \Databases\Tiles())->selectByUserNotDeletedPage($GLOBALS['auth']['id'], 25, ($_page - 1) * 25);
+    $tilesRows = (new \Databases\Tiles())->selectTilePageByUser($GLOBALS['auth']['id'], 25, ($_page - 1) * 25);
     if ($tilesRows) {
         echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td>';
         foreach ($tilesRows as $tilesRow) {
-            $quiltsRow = (new \Databases\Quilts())->findById($tilesRow['quilt_id']);
-            if ($quiltsRow) {
+            $username = isset($tilesRow['username']) ? capitalize($tilesRow['username']) : 'System';
+            if (isset($tilesRow['tile_width'])) {
                 $displayAtFullSize = true;
                 if ($displayAtFullSize) {
-                    $newWidth = $quiltsRow['tile_width'];
-                    $newHeight = $quiltsRow['tile_height'];
+                    $newWidth = $tilesRow['tile_width'];
+                    $newHeight = $tilesRow['tile_height'];
                 } else {
-                    if ($quiltsRow['tile_width'] > 100) {
+                    if ($tilesRow['tile_width'] > 100) {
                         $newWidth = 100;
-                        $newHeight = $quiltsRow['tile_height'] / ($quiltsRow['tile_width'] / 100);
+                        $newHeight = $tilesRow['tile_height'] / ($tilesRow['tile_width'] / 100);
                         if ($newHeight > 100) {
-                            $newWidth = $quiltsRow['tile_width'] / ($quiltsRow['tile_height'] / 100);
+                            $newWidth = $tilesRow['tile_width'] / ($tilesRow['tile_height'] / 100);
                             $newHeight = 100;
                         }
-                    } elseif ($quiltsRow['tile_height'] > 100) {
+                    } elseif ($tilesRow['tile_height'] > 100) {
                         $newHeight = 100;
-                        $newWidth = $quiltsRow['tile_width'] / ($quiltsRow['tile_height'] / 100);
+                        $newWidth = $tilesRow['tile_width'] / ($tilesRow['tile_height'] / 100);
                         if ($newHeight > 100) {
-                            $newHeight = $quiltsRow['tile_height'] / ($quiltsRow['tile_width'] / 100);
+                            $newHeight = $tilesRow['tile_height'] / ($tilesRow['tile_width'] / 100);
                             $newWidth = 100;
                         }
                     } else {
-                        $newWidth = $quiltsRow['tile_width'];
-                        $newHeight = $quiltsRow['tile_height'];
+                        $newWidth = $tilesRow['tile_width'];
+                        $newHeight = $tilesRow['tile_height'];
                     }
                 }
                 echo '<div style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; margin: 4px 4px 0px 0px; padding: 4px; border: solid 2px black; float: left;">';
                 echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td>';
-                echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr(getUsername($tilesRow['user_id'])) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr(getUsername($tilesRow['user_id'])) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; border: solid 0px black;"></a><br />';
+                echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; border: solid 0px black;"></a><br />';
                 echo '</td></tr></table>';
                 echo '</div>';
             }

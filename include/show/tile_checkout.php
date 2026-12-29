@@ -9,7 +9,7 @@ $_id = getInt('i');
 $_x = getInt('x');
 $_y = getInt('y');
 
-$quiltsRow = (new \Databases\Quilts())->findById($_id);
+$quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
 if ($quiltsRow) {
     list($available, $display, $output) = tileIsAvailable($_id, $_x, $_y);
     if ($available) {

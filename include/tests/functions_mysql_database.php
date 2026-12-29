@@ -97,7 +97,6 @@ function setMysqlConnections(\Connectors\Mysql $mysql, array $connections): void
 {
     $reflection = new ReflectionClass($mysql);
     $connectionsProperty = $reflection->getProperty('connections');
-    $connectionsProperty->setAccessible(true);
     $connectionsProperty->setValue($mysql, $connections);
 }
 

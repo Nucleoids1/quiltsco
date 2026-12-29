@@ -16,6 +16,7 @@ $contents = file_get_contents($path);
 assertTrue($contents !== false, 'new_complete.php is readable.');
 if ($contents !== false) {
     assertContains("require_once('../include/functions/password_policy.php');", $contents, 'new_complete.php loads shared password policy helper.');
+    assertContains('createMemberOnlineSession($mysqlInsertId)', $contents, 'Successful signup establishes the session before opening Userinfo.');
     assertContains('validatePasswordForAuthFlow($_pass1, $_pass2)', $contents, 'new_complete.php validates passwords through shared helper.');
     assertContains('makeCookie(\'notice\', $passwordError);', $contents, 'new_complete.php surfaces helper validation messages to users.');
 }

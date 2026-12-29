@@ -5,7 +5,7 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['city_id', 'city_name', 'region_id', 'latitude', 'longitude', 'priority'];
+        protected array $fields = ['city_id', 'city_name', 'region_id', 'latitude', 'longitude'];
         protected string $primaryKey = 'city_id';
         protected string $tableName = 'geo_cities';
 

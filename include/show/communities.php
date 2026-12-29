@@ -19,9 +19,8 @@ include('../include/parts/header.php');
 
 echo boxOutsideTop(SHOW_COMMUNITY_COMMUNITY);
 $i = 0;
-$communityRows = (new \Databases\Community())->selectAllOrderedById();
+$communityRows = (new \Databases\Community())->selectAllWithStats();
 foreach ($communityRows as $communityRow) {
-    $communityForumsRow = (new \Databases\CommunityForums())->sumForumStatsByCommunity($communityRow['community_id']);
     if ($i++) {
         echo '<div style="padding: 5px 0px 0px 0px;"></div>';
     }
@@ -30,8 +29,8 @@ foreach ($communityRows as $communityRow) {
     echo '<td style="font-size: 1.05rem; font-weight: bold; text-align: left;">' . makeLink('?s=community&i=' . $communityRow['community_id'], safeAttr($communityRow['community_name'])) . '</td>';
     echo '<td style="width: 100px; padding-right: 5px; text-align: right;">' . SHOW_COMMUNITY_THREADS . ':<br />' . SHOW_COMMUNITY_MESSAGES . ':</td>';
     echo '<td style="width: 100px;">';
-    echo '<b>' . $communityForumsRow['forum_threads'] . '</b> ' . SHOW_COMMUNITY_TOTAL . '<br />';
-    echo '<b>' . $communityForumsRow['forum_messages'] . '</b> ' . SHOW_COMMUNITY_TOTAL;
+    echo '<b>' . $communityRow['forum_threads'] . '</b> ' . SHOW_COMMUNITY_TOTAL . '<br />';
+    echo '<b>' . $communityRow['forum_messages'] . '</b> ' . SHOW_COMMUNITY_TOTAL;
     echo '</td>';
     echo '</tr></table>';
     echo boxInsideBottom();

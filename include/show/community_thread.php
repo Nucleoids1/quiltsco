@@ -175,7 +175,7 @@ if (!empty($communityRow)) {
     <?php
     $newtitle = '';
     if ($communityRow['thread_tile']) {
-        $tilesRow = (new \Databases\Tiles())->findById($communityRow['thread_tile']);
+        $tilesRow = (new \Databases\Tiles())->findMetadataById($communityRow['thread_tile']);
         if ($tilesRow) {
             if ($tilesRow['comment']) {
                 $newtitle = substr($tilesRow['comment'], 0, 50);
@@ -224,8 +224,16 @@ if (!empty($communityRow)) {
     echo boxOutsideTop('<a href="?s=community">' . SHOW_COMMUNITY_THREAD_COMMUNITY . '</a> - <a href="?s=community&i=' . $communityRow['community_id'] . '">' . safeAttr($communityRow['community_name']) . '</a> - <a href="?s=community_forum&i=' . $communityRow['forum_id'] . '">' . safeAttr($communityRow['forum_name_' . language()]) . '</a> - Reading Thread<br />' . $pages, '[ <a href="?s=community_help">Help</a> ]');
     $i = 0;
     $lastDisplayedMessage = 0;
-    $communityMessagesRows = (new \Databases\CommunityMessages())->selectPageByThreadId($communityRow['thread_id'], ($_page - 1) * COMMUNITY_REPLIES_PER_PAGE, COMMUNITY_REPLIES_PER_PAGE);
+    $communityMessagesRows = (new \Databases\CommunityMessages())->selectPageByThreadId($communityRow['thread_id'], ($_page - 1) * COMMUNITY_REPLIES_PER_PAGE, COMMUNITY_REPLIES_PER_PAGE, $GLOBALS['auth']['id']);
     if (count($communityMessagesRows)) {
+        $updates = (new \Databases\CommunityMessagesUpdates())->selectByMessageIds(array_column($communityMessagesRows, 'message_id'));
+        $updatesByMessage = [];
+        foreach ($updates as $update) {
+            $updatesByMessage[$update['message_id']][] = $update;
+        }
+        $authors = (new \Databases\Members())->selectDisplayByIds(array_merge(
+            array_column($communityMessagesRows, 'message_user_id'), array_column($updates, 'update_user_id')
+        ));
         foreach ($communityMessagesRows as $communityMessagesRow) {
             if ($GLOBALS['auth']['id']) {
                 $lastDisplayedMessage = $communityMessagesRow['message_id'];
@@ -239,14 +247,14 @@ if (!empty($communityRow)) {
             } elseif ($i++) {
                 echo '<div style="padding: 5px 0px 0px 0px;"></div>';
             }
-            $isIgnored = (new \Databases\Ignored())->isIgnoredByUser($GLOBALS['auth']['id'], $communityMessagesRow['message_user_id']);
+            $isIgnored = $communityMessagesRow['is_ignored'];
             if ($isIgnored) {
                 $messageThreashold = 10000;
             } else {
                 $messageThreashold = -5;
             }
             $allowUpdate = ($communityMessagesRow['message_user_id'] == $GLOBALS['auth']['id'] && !$communityRow['thread_locked']) || $GLOBALS['auth']['community']['thread_lock_post'] ? true : false;
-            $rating = replyOverallRating($communityMessagesRow['message_id']);
+            $rating = (int)$communityMessagesRow['rating'];
             if ($rating == 0) {
                 $ratingStr = 'Neutral [0]';
             } elseif ($rating > 0) {
@@ -257,7 +265,7 @@ if (!empty($communityRow)) {
             echo '<table role="presentation" style="width: 100%; border-spacing: 0;">';
             echo '<tr><td class="inside" style="font-size: 1.1rem; padding: 5px;">';
             echo '<span id="r' . $communityMessagesRow['message_id'] . '" style="float: right; font-weight: bold;">' . $ratingStr;
-            if ($GLOBALS['auth']['id'] && $GLOBALS['auth']['id'] != $communityMessagesRow['message_user_id'] && !(new \Databases\CommunityMessagesRating())->hasVoteByMessageAndUser($communityMessagesRow['message_id'], $GLOBALS['auth']['id'])) {
+            if ($GLOBALS['auth']['id'] && $GLOBALS['auth']['id'] != $communityMessagesRow['message_user_id'] && !$communityMessagesRow['voted']) {
                 echo '&nbsp;&nbsp;&nbsp;<span style="font-weight: normal;"><span class="notice_good"><button type="button" onClick="ajaxJson(\'index.php?j=reply_vote&i=' . safeJs($communityMessagesRow['message_id']) . '&v=good\');" style="background: none; border: 0; padding: 0; color: inherit; cursor: pointer;">Good</button></span> / <span class="notice_error"><button type="button" onClick="ajaxJson(\'index.php?j=reply_vote&i=' . safeJs($communityMessagesRow['message_id']) . '&v=bad\');" style="background: none; border: 0; padding: 0; color: inherit; cursor: pointer;">Bad</button></span></span>';
             }
             echo '</span>';
@@ -273,7 +281,7 @@ if (!empty($communityRow)) {
                 }
             }
             echo '<span style="float: right; margin-right: 15px;">' . makeLink('javascript:toggle(\'i' . safeJs($communityMessagesRow['message_id']) . '\');', 'Toggle Reply') . '</span>';
-            echo '<b>' . getUsername($communityMessagesRow['message_user_id'], 1) . '</b> ' . FUNCTIONS_COMMUNITY_DISPLAY_MESSAGE_REPLIED_ON . ' ' . niceDate($communityMessagesRow['message_posted_on']);
+            echo '<b>' . getUsername($communityMessagesRow['message_user_id'], 1, $authors) . '</b> ' . FUNCTIONS_COMMUNITY_DISPLAY_MESSAGE_REPLIED_ON . ' ' . niceDate($communityMessagesRow['message_posted_on']);
             echo '</td></tr>';
             echo '</table>';
             echo '<div id="i' . $communityMessagesRow['message_id'] . '" style="display: ' . ($rating > $messageThreashold ? 'block' : 'none') . ';">';
@@ -282,27 +290,26 @@ if (!empty($communityRow)) {
             echo '<tr>';
             echo '<td rowspan="3" style="width: 160px; font-weight: bold; vertical-align: top; text-align: left;">';
             echo boxImageTop('margin: 0px 5px 0px 0px;');
-            echo '<a href="?s=member&u=' . getUsername($communityMessagesRow['message_user_id']) . '"><img src="?g=thumb&i=' . getMainImageId($communityMessagesRow['message_user_id']) . '" alt="' . getUsername($communityMessagesRow['message_user_id']) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;" /></a>';
+            echo '<a href="?s=member&u=' . getUsername($communityMessagesRow['message_user_id'], 0, $authors) . '"><img src="?g=thumb&i=' . ($authors[$communityMessagesRow['message_user_id']]['main_image_id'] ?? 0) . '" alt="' . getUsername($communityMessagesRow['message_user_id'], 0, $authors) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;" /></a>';
             echo '<div style="padding: 3px 0px 0px 0px;"></div>';
             echo 'Coolness: ' . coolness($communityMessagesRow['message_user_id']) . '<br />';
             echo boxImageBottom();
             echo '</td>';
             echo '<td class="inside" style="height: 90px; vertical-align: top;">';
             echo '<div style="font-size: 1.0rem;">';
-            $communityMessagesBodiesRow = (new \Databases\CommunityMessagesBodies())->findById($communityMessagesRow['message_id']);
-            if ($communityMessagesBodiesRow) {
-                echo transformBody($communityMessagesBodiesRow['message_body']);
+            if (isset($communityMessagesRow['message_body'])) {
+                echo transformBody($communityMessagesRow['message_body']);
             } else {
                 echo 'No Body!';
             }
             echo '</div>';
-            $communityMessagesUpdatesRows = (new \Databases\CommunityMessagesUpdates())->selectByMessageId($communityMessagesRow['message_id']);
+            $communityMessagesUpdatesRows = $updatesByMessage[$communityMessagesRow['message_id']] ?? [];
             if (count($communityMessagesUpdatesRows)) {
                 echo '<br />';
                 foreach ($communityMessagesUpdatesRows as $communityMessagesUpdatesRow) {
                     echo '<div style="padding: 5px 0px 0px 0px;"></div>';
                     echo '<span class="notice_attention"><b>' . FUNCTIONS_COMMUNITY_DISPLAY_MESSAGE_UPDATE . '</b></span> ';
-                    echo '<b>' . getUsername($communityMessagesUpdatesRow['update_user_id'], 1) . '</b> ' . FUNCTIONS_COMMUNITY_DISPLAY_MESSAGE_WROTE_ON . ' ' . niceDate($communityMessagesUpdatesRow['update_posted_on']);
+                    echo '<b>' . getUsername($communityMessagesUpdatesRow['update_user_id'], 1, $authors) . '</b> ' . FUNCTIONS_COMMUNITY_DISPLAY_MESSAGE_WROTE_ON . ' ' . niceDate($communityMessagesUpdatesRow['update_posted_on']);
                     echo '<div style="padding: 5px 0px 0px 0px;"></div>';
                     echo '<div style="font-size: 1.0rem;">';
                     echo transformBody($communityMessagesUpdatesRow['update_body']);
@@ -321,9 +328,8 @@ if (!empty($communityRow)) {
                 echo '<span style="float: right;"><button type="button" onClick="return displayUpdateTextbox(' . safeJs($communityMessagesRow['message_id']) . ');" style="background: none; border: 0; padding: 0; color: #00f; text-decoration: underline; cursor: pointer;">Add Update</button></span>';
             }
             if ($communityMessagesRow['message_mood']) {
-                $membersMoodsRow = (new \Databases\MembersMoods())->findById($communityMessagesRow['message_mood']);
-                if ($membersMoodsRow) {
-                    echo 'I\'m feeling ' . $membersMoodsRow['mood'] . ' right now..';
+                if (isset($communityMessagesRow['mood'])) {
+                    echo 'I\'m feeling ' . $communityMessagesRow['mood'] . ' right now..';
                 }
             }
             echo '</td></tr>';

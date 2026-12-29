@@ -8,7 +8,7 @@ $_back = decodeUrlPath(get('b'), 's=community_thread&i=' . getInt('i'));
 $_backOld = encodeUrlPath($_back);
 $_id = getInt('i');
 
-$communityRow = (new \Databases\CommunityThreads())->findThreadContextForDisplay($_id, language());
+$communityRow = (new \Databases\CommunityThreads())->findThreadContextForDisplay($_id);
 if (!$communityRow) {
     makeCookie('notice', 'This thread does not exists.');
     header('Location: ./?s=communities');
@@ -33,11 +33,12 @@ echo boxInsideBottom();
 echo boxOutsideBottom();
 
 $i = 0;
+$forumsBySection = (new \Databases\CommunityForums())->selectActiveGroupedBySection($communityRow['community_id']);
 $communitySectionsRows = (new \Databases\CommunitySections())->selectActiveByCommunityOrdered($communityRow['community_id']);
 foreach ($communitySectionsRows as $communitySectionsRow) {
     echo boxOutsideTop($communitySectionsRow['section_name_' . language()]);
     $j = 0;
-    $communityForumsRows = (new \Databases\CommunityForums())->selectActiveBySectionOrdered($communitySectionsRow['section_id']);
+    $communityForumsRows = $forumsBySection[$communitySectionsRow['section_id']] ?? [];
     foreach ($communityForumsRows as $communityForumsRow) {
         if ($j++) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
@@ -45,7 +46,7 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
         echo boxInsideTop();
         echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
         echo '<td>';
-        echo '<div style="font-size: 1.05rem;"><span style="font-weight: bold;">' . makeLink(safeUrl('?a=community_thread_move&i=' . $communityRow['thread_id'] . '&x=' . $communityForumsRow['forum_id'] . '&b=' . $_backOld), safeAttr($communityForumsRow['forum_name_' . language()])) . '</span>' . ($communityForumsRow['forum_locked'] ? ' LOCKED' : '') . '</div>';
+        echo '<div style="font-size: 1.05rem;"><span style="font-weight: bold;">' . makePostLink('?a=community_thread_move&i=' . $communityRow['thread_id'] . '&x=' . $communityForumsRow['forum_id'] . '&b=' . $_backOld, safeAttr($communityForumsRow['forum_name_' . language()])) . '</span>' . ($communityForumsRow['forum_locked'] ? ' LOCKED' : '') . '</div>';
         echo '<div style="font-size: 1.0rem;">' . safeAttr($communityForumsRow['forum_description_' . language()]) . '</div>';
         echo '</td>';
         echo '</tr></table>';

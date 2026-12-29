@@ -3,11 +3,11 @@
 
     $_id = getInt('i');
 
-    if ($_id)
+    if ($_id && (new \Databases\Images())->findById($_id))
     {
         $binariesDatabase = new \Databases\ImagesBinaries(binariesPath($_id));
         $binariesRow = $binariesDatabase->findByImageIdWithFields($_id, 'image_id, full');
-        if ($binariesRow)
+        if (!empty($binariesRow['full']))
         {
             (new \Databases\Images())->incrementViews($binariesRow['image_id']);
             header('content-type: image/jpeg');
@@ -26,8 +26,13 @@
 
     function displayEmptyImage()
     {
-        header('content-type: image/jpeg');
-        header('content-disposition: inline;');
-        $handle = imagecreatefrompng(SITE_PATH.'themes/rave/images/no_image.png');
-        imagejpeg($handle , '', 90);
+        $handle = imagecreatetruecolor(THUMB_WIDTH, THUMB_HEIGHT);
+        imagefill($handle, 0, 0, imagecolorallocate($handle, 48, 53, 56));
+        $label = 'No image';
+        $x = (int)((THUMB_WIDTH - imagefontwidth(3) * strlen($label)) / 2);
+        $y = (int)((THUMB_HEIGHT - imagefontheight(3)) / 2);
+        imagestring($handle, 3, $x, $y, $label, imagecolorallocate($handle, 204, 204, 204));
+        header('Content-Type: image/jpeg');
+        header('Content-Disposition: inline; filename="empty.jpg"');
+        imagejpeg($handle, null, 90);
     }

@@ -18,6 +18,17 @@
             ]);
         }
 
+        public function selectModerators(int $id): array
+        {
+            $rows = $this->selectWhere(['forum_id' => $id], 'user_id, permission');
+            $users = [];
+            foreach ($rows as $row) {
+                $users[$row['user_id']]['user_id'] = $row['user_id'];
+                $users[$row['user_id']]['permissions'][] = $row;
+            }
+            return $users;
+        }
+
         public function selectDistinctUserIdsByForum(int $forumId): array
         {
             return $this->sqlRead(

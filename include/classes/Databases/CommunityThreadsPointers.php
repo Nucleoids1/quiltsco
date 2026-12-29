@@ -28,6 +28,22 @@
             );
         }
 
+        public function markRead(int $userId, array $threads): void
+        {
+            foreach (array_chunk($threads, 250) as $batch) {
+                $params = [];
+                foreach ($batch as $thread) {
+                    array_push($params, $thread['thread_id'], $userId, $thread['thread_last_message_id']);
+                }
+                $values = implode(', ', array_fill(0, count($batch), '(?, ?, ?)'));
+                $this->sqlWrite(
+                    "INSERT INTO community_threads_pointers (thread_id, user_id, message_id) VALUES $values AS incoming
+                     ON DUPLICATE KEY UPDATE message_id = GREATEST(community_threads_pointers.message_id, incoming.message_id)",
+                    $params
+                );
+            }
+        }
+
         public function upsertPointer(int $threadId, int $userId, int $messageId): void
         {
             $this->replaceArray([

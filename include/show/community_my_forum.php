@@ -76,31 +76,34 @@ communityPermissions($communityRow['community_id']);
 include('../include/parts/header.php');
 
 $j = 0;
+$recent = (new \Databases\CommunityThreads())->selectRecentForViewer($communityRow['community_id'], $GLOBALS['auth']['id'], COMMUNITY_THREADS_PER_PAGE);
+$threadsByForum = [];
+foreach ($recent as $thread) {
+    $threadsByForum[$thread['forum_id']][] = $thread;
+}
+$authors = (new \Databases\Members())->selectDisplayByIds(array_merge(
+    array_column($recent, 'thread_user_id'), array_column($recent, 'latest_author')
+));
+$forumsBySection = (new \Databases\CommunityForums())->selectActiveGroupedBySection($communityRow['community_id'], false);
 $communitySectionsRows = (new \Databases\CommunitySections())->selectActiveByCommunity($communityRow['community_id']);
 foreach ($communitySectionsRows as $communitySectionsRow) {
-    $communityForumsRows = (new \Databases\CommunityForums())->selectActiveBySection($communitySectionsRow['section_id']);
+    $communityForumsRows = $forumsBySection[$communitySectionsRow['section_id']] ?? [];
     foreach ($communityForumsRows as $communityForumsRow) {
-        $communityThreadsRows = (new \Databases\CommunityThreads())->selectRecentByForum($communityForumsRow['forum_id'], COMMUNITY_THREADS_PER_PAGE);
+        $communityThreadsRows = $threadsByForum[$communityForumsRow['forum_id']] ?? [];
         if ($communityThreadsRows) {
             $i = 0;
             $stickiesHeader = 0;
             $normalHeader = 0;
             foreach ($communityThreadsRows as $communityThreadsRow) {
-                $newReplyCount = 0;
                 $newThread = 0;
-                $communityThreadsPointersRow = (new \Databases\CommunityThreadsPointers())->findByUserAndThread($GLOBALS['auth']['id'], $communityThreadsRow['thread_id']);
-                if ($communityThreadsPointersRow) {
-                    $newReplyCount = (new \Databases\CommunityMessages())->countByThreadIdAfterMessage($communityThreadsRow['thread_id'], $communityThreadsPointersRow['message_id']);
-                } else {
-                    $newReplyCount = $communityThreadsRow['thread_messages'];
-                }
+                $newReplyCount = $communityThreadsRow['unread'];
                 if ($newReplyCount) {
                     $newThread = 1;
                 }
                 if ($communityThreadsRow['thread_user_id'] == $GLOBALS['auth']['id']) {
                     $myReplyCount['num'] = 1;
                 } else {
-                    $myReplyCount['num'] = (new \Databases\CommunityMessages())->countByUserAndThreadId($GLOBALS['auth']['id'], $communityThreadsRow['thread_id']);
+                    $myReplyCount['num'] = $communityThreadsRow['replied'];
                 }
                 if (($_type == 'new' && $newThread) || ($_type == 'my_new' && $newThread && $myReplyCount['num'])) {
                     if ($i == 0) {
@@ -122,7 +125,7 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
                     if ($communityThreadsRow['thread_sticky']) {
                         echo '<td class="notice_attention" style="width: 30px; font-weight: bold; text-align: center;">STICK</td>';
                     }
-                    echo '<td style="padding-left: 8px;"><div style="font-weight: bold; font-size: 1.0rem; display: inline;"' . ($myReplyCount['num'] ? ' class="notice_good"' : ' class="notice_error"') . '">&raquo;</div> <div style="font-weight: bold; display: inline;">' . makeLink('?s=community_thread&i=' . $communityThreadsRow['thread_id'] . '#l', htmlentities($communityThreadsRow['thread_title'])) . ($status ? $status : '') . '</div><div>' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityThreadsRow['thread_user_id'], 1) . '</div></td>';
+                    echo '<td style="padding-left: 8px;"><div style="font-weight: bold; font-size: 1.0rem; display: inline;"' . ($myReplyCount['num'] ? ' class="notice_good"' : ' class="notice_error"') . '">&raquo;</div> <div style="font-weight: bold; display: inline;">' . makeLink('?s=community_thread&i=' . $communityThreadsRow['thread_id'] . '#l', htmlentities($communityThreadsRow['thread_title'])) . ($status ? $status : '') . '</div><div>' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityThreadsRow['thread_user_id'], 1, $authors) . '</div></td>';
                     echo '<td style="width: 50px; padding-right: 5px; text-align: right; vertical-align: top;">' . SHOW_COMMUNITY_FORUM_VIEWS . ':</td>';
                     echo '<td style="width: 100px; vertical-align: top;"><b>' . ($communityThreadsRow['thread_views'] > 1000 ? '<span class="notice_error">' : '') . number_format($communityThreadsRow['thread_views']) . ($communityThreadsRow['thread_views'] > 1000 ? '</span>' : '') . '</b><br />' . threadOverallRating($communityThreadsRow['thread_id']) . '</td>';
                     echo '<td style="width: 50px; padding-right: 5px; text-align: right; vertical-align: top;">' . SHOW_COMMUNITY_FORUM_REPLIES . ':</td>';
@@ -138,9 +141,8 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
                     echo '<b>' . ($communityThreadsRow['thread_messages'] > 100 ? '<span class="notice_attention">' : '') . number_format($communityThreadsRow['thread_messages']) . ($communityThreadsRow['thread_messages'] > 100 ? '</span>' : '') . '</b> ' . SHOW_COMMUNITY_FORUM_TOTAL;
                     echo '</td>';
                     echo '<td style="width: 180px; vertical-align: top;">' . niceDate($communityThreadsRow['thread_last_posted_on'], 'D M j, y @ g:ia');
-                    $communityMessagesRow = (new \Databases\CommunityMessages())->findLatestByThreadId($communityThreadsRow['thread_id']);
-                    if ($communityMessagesRow) {
-                        echo '<br />' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityMessagesRow['message_user_id'], 1);
+                    if (isset($communityThreadsRow['latest_author'])) {
+                        echo '<br />' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityThreadsRow['latest_author'], 1, $authors);
                     }
                     echo '</td>';
                     echo '</tr></table>';

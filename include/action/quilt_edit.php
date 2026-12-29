@@ -10,6 +10,7 @@
     $_showAll = postInt('show_all');
     $_sidePixels = postInt('side_pixels');
     $_startAnywhere = postInt('start_anywhere');
+    $_photographsAllowed = postInt('photographs_allowed');
     $_timeLimit = postInt('timelimit');
     $_workOnAll = postInt('work_on_all');
 
@@ -20,7 +21,7 @@
 
     $errors = '';
 
-    $quiltsRow = (new \Databases\Quilts())->findById($_id);
+    $quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
     if (!$quiltsRow || $quiltsRow['finished']) {
         header('Location: ./?s=quilts_moderate');
         die;
@@ -54,6 +55,11 @@
         $errors .= 'The side pixels people can work with must be either 15, 16, 20, 24, 25, 30, 32, 35, 40, 45 or 50.<br />';
     }
 
+    if ($_photographsAllowed > 1 || $_startAnywhere > 1)
+    {
+        $errors .= 'Choose valid photograph and checkout options.<br />';
+    }
+
     if ($errors)
     {
         include('../include/show/quilt_edit.php');
@@ -65,7 +71,7 @@
         if ($quiltsPermissionsRow)
         {
             $timelimit = $_timeLimit * 60 * 60;
-            (new \Databases\Quilts())->update($_id, $_name, $_description, $timelimit, $_sidePixels, $_level, $_showAll, $_workOnAll, $_multiple, $_startAnywhere, $_moderated);
+            (new \Databases\Quilts())->update($_id, $_name, $_description, $timelimit, $_sidePixels, $_level, $_showAll, $_workOnAll, $_multiple, $_startAnywhere, $_moderated, $_photographsAllowed);
             createQuiltImageCache($_id);
         }
     }

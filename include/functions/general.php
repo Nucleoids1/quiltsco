@@ -128,13 +128,15 @@ function niceDate($datetime, string $params = 'D M j, Y @ g:ia', int $seconds = 
     return date($params, mktime(intval(substr($datetime, 11, 2)), intval(substr($datetime, 14, 2)), intval(substr($datetime, 17, 2)) + $seconds, intval(substr($datetime, 5, 2)), intval(substr($datetime, 8, 2)), intval(substr($datetime, 0, 4))));
 }
 
-function getUsername($id, $status = 0)
+function getUsername($id, $status = 0, ?array $members = null)
 {
     $statusCode = '<span style="font-weight: bold;">&raquo;</span> ';
-    $membersRow = (new \Databases\Members())->findById($id);
+    $membersRow = $members !== null ? ($members[$id] ?? null) : (new \Databases\Members())->findById($id);
     if ($membersRow) {
         if ($status) {
-            $membersLastonRow = (new \Databases\MembersLaston())->findByUserId($id);
+            $membersLastonRow = $members !== null
+                ? (isset($membersRow['laston']) ? $membersRow : null)
+                : (new \Databases\MembersLaston())->findByUserId($id);
             if ($membersLastonRow) {
                 $seconds = (strtotime(date('Y-m-d H:i:s', server('REQUEST_TIME'))) - strtotime($membersLastonRow['laston']));
                 if ($seconds < 300) {

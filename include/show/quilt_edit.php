@@ -5,7 +5,7 @@ $_id = getInt('i');
 
 include('../include/parts/header.php');
 
-$quiltsRow = (new \Databases\Quilts())->findById($_id);
+$quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
 if ($quiltsRow) {
     if ($quiltsRow['finished']) {
         header('Location: ./?s=quilts_moderate');

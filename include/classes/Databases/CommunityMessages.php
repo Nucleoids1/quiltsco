@@ -5,33 +5,13 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['message_id', 'thread_id', 'message_user_id', 'message_posted_on', 'message_ip', 'message_mood'];
+        protected array $fields = ['message_id', 'thread_id', 'message_user_id', 'message_posted_on', 'message_ip', 'message_mood', 'message_deleted'];
         protected string $primaryKey = 'message_id';
         protected string $tableName = 'community_messages';
-
-        public function findLegacyMinReplyIdByThreadId(int $threadId): ?array
-        {
-            return $this->sqlReadRow('SELECT MIN(id) AS min FROM community_replies WHERE thread_id = ?', [$threadId]);
-        }
-
-        public function findLegacyMaxReplyIdByThreadId(int $threadId): ?array
-        {
-            return $this->sqlReadRow('SELECT MAX(id) AS max FROM community_replies WHERE thread_id = ?', [$threadId]);
-        }
-
-        public function findLegacyMaxForumReplyIdByForumId(int $forumId): ?array
-        {
-            return $this->sqlReadRow('SELECT MAX(id) AS max FROM forum_replies WHERE forum_id = ?', [$forumId]);
-        }
 
         public function findLatestByThreadId(int $threadId): ?array
         {
             return $this->selectWhereRow(['thread_id' => $threadId], 'message_id DESC');
-        }
-
-        public function countByLegacyForumId(int $forumId): int
-        {
-            return $this->count(['forum_id' => $forumId]);
         }
 
         public function countByUserAndThreadId(int $userId, int $threadId): int
@@ -85,13 +65,20 @@
             ], 'message_id');
         }
 
-        public function selectPageByThreadId(int $threadId, int $offset, int $limit): array
+        public function selectPageByThreadId(int $threadId, int $offset, int $limit, int $viewerId): array
         {
-            return $this->selectWhere([
-                'thread_id' => $threadId,
-            ], 'message_id', $limit, [
-                'offset' => $offset,
-            ]);
+            return $this->sqlRead(
+                'SELECT m.*, b.message_body, mood.mood,
+                        EXISTS (SELECT 1 FROM ignored i WHERE i.user_id = ? AND i.link_id = m.message_user_id) AS is_ignored,
+                        EXISTS (SELECT 1 FROM community_messages_rating r WHERE r.message_id = m.message_id AND r.user_id = ?) AS voted,
+                        1 + (SELECT COALESCE(SUM(r.vote), 0) FROM community_messages_rating r
+                             WHERE r.message_id = m.message_id AND r.vote IN (-1, 1)) AS rating
+                 FROM community_messages m
+                 LEFT JOIN community_messages_bodies b ON b.message_id = m.message_id
+                 LEFT JOIN members_moods mood ON mood.id = m.message_mood
+                 WHERE m.thread_id = ? ORDER BY m.message_id' . $this->buildLimitOffsetClause($limit, $offset),
+                [$viewerId, $viewerId, $threadId]
+            );
         }
 
         public function countByThreadId(int $threadId): int
@@ -150,5 +137,4 @@
         {
             return $this->count(['message_user_id' => $userId]);
         }
-
     }

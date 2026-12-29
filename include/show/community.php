@@ -40,11 +40,15 @@ echo boxInsideBottom();
 echo boxOutsideBottom();
 
 $i = 0;
+$unread = $GLOBALS['auth']['id']
+    ? (new \Databases\CommunityThreads())->countUnreadByForum($communityRow['community_id'], $GLOBALS['auth']['id'], COMMUNITY_THREADS_PER_PAGE * 2)
+    : [];
+$forumsBySection = (new \Databases\CommunityForums())->selectActiveGroupedBySection($communityRow['community_id']);
 $communitySectionsRows = (new \Databases\CommunitySections())->selectActiveByCommunityOrdered($communityRow['community_id']);
 foreach ($communitySectionsRows as $communitySectionsRow) {
     echo boxOutsideTop(htmlentities($communitySectionsRow['section_name_' . language()]));
     $j = 0;
-    $communityForumsRows = (new \Databases\CommunityForums())->selectActiveBySectionOrdered($communitySectionsRow['section_id']);
+    $communityForumsRows = $forumsBySection[$communitySectionsRow['section_id']] ?? [];
     foreach ($communityForumsRows as $communityForumsRow) {
         if ($j++ > 0) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
@@ -63,7 +67,7 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
         echo '<td style="width: 110px;">';
         if ($GLOBALS['auth']['id']) {
             echo '<br />';
-            $newMessages = getNewMessages($communityForumsRow['forum_id']);
+            $newMessages = $unread[$communityForumsRow['forum_id']] ?? 0;
             echo ($newMessages ? '<div class="notice_attention">' : '');
             echo '<b>' . $newMessages . '</b> ' . SHOW_COMMUNITY_NEW;
             echo ($newMessages ? '</div>' : '');
@@ -81,8 +85,9 @@ echo boxOutsideTop('Moderators');
 echo boxInsideTop();
 $arr = array();
 $communityPermissionsRows = (new \Databases\CommunityPermissions())->selectDistinctUserIdsByCommunity($communityRow['community_id']);
+$moderators = (new \Databases\Members())->selectDisplayByIds(array_column($communityPermissionsRows, 'user_id'));
 foreach ($communityPermissionsRows as $communityPermissionsRow) {
-    $username = getUsername($communityPermissionsRow['user_id']);
+    $username = getUsername($communityPermissionsRow['user_id'], 0, $moderators);
     $arr[] = makeLink('?s=profile&u=' . $username, $username);
 }
 echo implode(', ', $arr);
@@ -90,18 +95,3 @@ echo boxInsideBottom();
 echo boxOutsideBottom();
 
 include('../include/parts/footer.php');
-
-function getNewMessages($forumId)
-{
-    $new = 0;
-    $communityThreadsRows = (new \Databases\CommunityThreads())->selectRecentByForum($forumId, COMMUNITY_THREADS_PER_PAGE * 2);
-    foreach ($communityThreadsRows as $communityThreadsRow) {
-        $communityThreadsPointersRow = (new \Databases\CommunityThreadsPointers())->findByUserAndThread($GLOBALS['auth']['id'], $communityThreadsRow['thread_id']);
-        if ($communityThreadsPointersRow) {
-            $new = $new + (new \Databases\CommunityMessages())->countByThreadIdBetweenMessages($communityThreadsRow['thread_id'], $communityThreadsPointersRow['message_id'], $communityThreadsRow['thread_last_message_id']);
-        } else {
-            $new = $new + $communityThreadsRow['thread_messages'];
-        }
-    }
-    return $new;
-}

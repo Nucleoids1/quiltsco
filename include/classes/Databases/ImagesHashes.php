@@ -4,7 +4,7 @@
     class ImagesHashes extends \DatabasesSchemes\PrimaryKeyComposite {
 
         protected string $database = 'quiltsco';
-        protected array $fields = ['hash', 'size', 'image_id'];
+        protected array $fields = ['image_id', 'full_hash', 'full_size', 'thumb_hash', 'thumb_size', 'original_hash', 'original_size'];
         protected array $primaryKey = ['hash', 'size'];
         protected string $tableName = 'images_hashes';
 

@@ -105,18 +105,19 @@ echo boxOutsideTop('Section Moderators');
 echo boxInsideTop();
 
 $i = 0;
-$communitySectionsPermissionsRows = (new \Databases\CommunitySectionsPermissions())->selectDistinctUserIdsBySection($communityRow['section_id']);
+$communitySectionsPermissionsRows = (new \Databases\CommunitySectionsPermissions())->selectModerators($communityRow['section_id']);
 if (count($communitySectionsPermissionsRows)) {
+    $moderators = (new \Databases\Members())->selectDisplayByIds(array_keys($communitySectionsPermissionsRows));
     foreach ($communitySectionsPermissionsRows as $communitySectionsPermissionsRow) {
         if ($i++) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         }
         echo '[' . $communitySectionsPermissionsRow['user_id'] . '] <span style="font-size: 1.05rem; font-weight: bold;">';
-        echo makeLink('?s=community_admin_modify_section&i=' . $communityRow['section_id'] . '&admin_name=' . getUsername($communitySectionsPermissionsRow['user_id']), getUsername($communitySectionsPermissionsRow['user_id'])) . '</span>';
-        echo ' [' . makePostLink('?a=community_admin_delete_section&i=' . $communityRow['section_id'] . '&admin_name=' . getUsername($communitySectionsPermissionsRow['user_id']), 'remove', 'Are you sure you want to remove this admin?') . ']';
+        echo makeLink('?s=community_admin_modify_section&i=' . $communityRow['section_id'] . '&admin_name=' . getUsername($communitySectionsPermissionsRow['user_id'], 0, $moderators), getUsername($communitySectionsPermissionsRow['user_id'], 0, $moderators)) . '</span>';
+        echo ' [' . makePostLink('?a=community_admin_delete_section&i=' . $communityRow['section_id'] . '&admin_name=' . getUsername($communitySectionsPermissionsRow['user_id'], 0, $moderators), 'remove', 'Are you sure you want to remove this admin?') . ']';
         echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         $j = 0;
-        $communitySectionsPermissionsUserRows = (new \Databases\CommunitySectionsPermissions())->selectBySectionAndUser($communityRow['section_id'], $communitySectionsPermissionsRow['user_id']);
+        $communitySectionsPermissionsUserRows = $communitySectionsPermissionsRow['permissions'];
         foreach ($communitySectionsPermissionsUserRows as $communitySectionsPermissionsUserRow) {
             if ($j++) {
                 echo ', ';

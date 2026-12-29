@@ -4,7 +4,7 @@
     class GalleryImages extends \DatabasesSchemes\PrimaryKeyComposite {
 
         protected string $database = 'quiltsco';
-        protected array $fields = ['user_id', 'image_id', 'sort_id', 'posted_on', 'commented_on', 'folder', 'description'];
+        protected array $fields = ['image_id', 'user_id', 'posted_on'];
         protected array $primaryKey = ['image_id', 'user_id'];
         protected string $tableName = 'gallery_images';
 
@@ -44,7 +44,11 @@
 
         public function findPageByUserId(int $userId, int $limit, int $offset): array
         {
-            return $this->selectWhere(['user_id' => $userId], '', $limit, ['offset' => $offset]);
+            return $this->sqlRead(
+                'SELECT g.image_id, m.username, (SELECT COUNT(*) FROM images_comments c WHERE c.link_id = g.image_id) AS comments
+                 FROM gallery_images g LEFT JOIN members m ON m.id = g.user_id WHERE g.user_id = ?'
+                 . $this->buildLimitOffsetClause($limit, $offset), [$userId]
+            );
         }
 
         public function findPageByUserIdPostedOn(int $userId, int $limit, int $offset): array

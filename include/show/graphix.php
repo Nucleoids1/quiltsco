@@ -34,10 +34,11 @@ $pages = '<span class="pages">Page: ' . pages('?s=graphix', $_page, $pageCount) 
     if ($imagesRows) {
         echo '<table role="presentation" style="width: 100%; border-spacing: 0;"><tr><td>';
         foreach ($imagesRows as $imagesRow) {
-            $imagesCommentsCount = (new \Databases\Comments('images_comments'))->countByLinkId($imagesRow['id']);
+            $imagesCommentsCount = $imagesRow['comments'];
+            $username = isset($imagesRow['username']) ? capitalize($imagesRow['username']) : 'System';
             echo boxImageTop();
             echo '<table role="presentation" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border-spacing: 0;"><tr><td style="padding: 0; text-align: center; vertical-align: top;">';
-            echo '<a href="?s=image&i=' . $imagesRow['id'] . '"><img src="?g=thumb&i=' . $imagesRow['id'] . '" alt="Gallery image by ' . safeAttr(getUsername($imagesRow['user_id'])) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a><br />';
+            echo '<a href="?s=image&i=' . $imagesRow['id'] . '"><img src="?g=thumb&i=' . $imagesRow['id'] . '" alt="Gallery image by ' . safeAttr($username) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a><br />';
             echo '<div style="padding: 4px 0px 0px 0px;"></div>';
             echo '<b>' . $imagesCommentsCount . '</b> Comments<br />';
             echo '</td></tr></table>';

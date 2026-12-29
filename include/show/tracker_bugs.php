@@ -44,25 +44,28 @@ $trackerBugsRows = (new \Databases\TrackerBugs())->findByFilters($_status, $_cat
 if ($trackerBugsRows) {
     echo boxInsideTop('margin: 10px 0px 0px 0px;');
     $z = 0;
+    $categories = array_column($trackerBugsCategoriesRows, null, 'id');
+    $statuses = array_column($trackerBugsStatusRows, null, 'id');
+    $authors = (new \Databases\Members())->selectDisplayByIds(array_column($trackerBugsRows, 'user_id'));
     foreach ($trackerBugsRows as $trackerBugsRow) {
         echo '<div class="' . ($z++ % 2 ? 'on' : 'off') . '">';
         echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
         echo '<td style="width: 50px;">' . $trackerBugsRow['id'] . '</td>';
         echo '<td>' . makeLink('?s=tracker_bugs_info&i=' . $trackerBugsRow['id'], $trackerBugsRow['summary']) . '</td>';
-        $trackerBugsCategoriesRow = (new \Databases\TrackerBugsCategories())->findById($trackerBugsRow['category']);
+        $trackerBugsCategoriesRow = $categories[$trackerBugsRow['category']] ?? null;
         if ($trackerBugsCategoriesRow) {
             echo '<td style="width: 125px;">' . $trackerBugsCategoriesRow['category_' . $trackerLanguageSuffix] . '</td>';
         } else {
             echo '<td style="width: 125px;">Unknown</td>';
         }
-        $trackerBugsStatusRow = (new \Databases\TrackerBugsStatus())->findById($trackerBugsRow['status']);
+        $trackerBugsStatusRow = $statuses[$trackerBugsRow['status']] ?? null;
         if ($trackerBugsStatusRow) {
             echo '<td class="' . $trackerBugsStatusRow['class'] . '" style="width: 75px;">' . $trackerBugsStatusRow['status_' . $trackerLanguageSuffix] . '</td>';
         } else {
             echo '<td style="width: 75px;">Unknown</td>';
         }
-        echo '<td style="width: 150px;">' . getUsername($trackerBugsRow['user_id'], 1) . '</td>';
-        $trackerBugsCommentsCount = (new \Databases\Comments('tracker_bugs_comments'))->countByLinkId($trackerBugsRow['id']);
+        echo '<td style="width: 150px;">' . getUsername($trackerBugsRow['user_id'], 1, $authors) . '</td>';
+        $trackerBugsCommentsCount = $trackerBugsRow['comments'];
         echo '<td style="width: 100px;">' . $trackerBugsCommentsCount . ' Comments</td>';
         echo '<td style="width: 125px;">' . substr($trackerBugsRow['posted_on'], 0, 16) . '</td>';
         echo '</tr></table>';

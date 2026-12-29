@@ -2,12 +2,13 @@
     require_once('../include/functions/image_upload.php');
     require_once('../include/functions/security_code.php');
 
+    $_id = getInt('i');
     $_assignedTo = postInt('assigned_to');
     $_category = postInt('category');
     $_description = post('description');
     $_pictureDescription = post('picture_description');
-    $_priority = postInt('priority');
-    $_status = postInt('status');
+    $_priority = postInt('priority', 5);
+    $_status = postInt('status', 1);
     $_summary = post('summary');
     $_securityCode = post('security_code');
     $_redirectPath = './?s=tracker_bugs_admin' . ($_id ? '&i=' . $_id : '');
@@ -30,19 +31,19 @@
 
     if ($_id)
     {
+        if (empty($GLOBALS['auth']['root']))
+        {
+            redirectWithNotice('You do not have permission to edit this report.', './?s=tracker_bugs');
+        }
+
         $trackerBugsRow = (new \Databases\TrackerBugs())->findById($_id);
         if (!$trackerBugsRow)
         {
-            $_id = null;
+            redirectWithNotice('This report no longer exists.', './?s=tracker_bugs');
         }
-    }
-
-    if ($_id)
-    {
-        if ($GLOBALS['auth']['root'])
-        {
-            (new \Databases\TrackerBugs())->updateBug($_id, date('Y-m-d H:i:s', server('REQUEST_TIME')), $_category, $_priority, $_status, $_assignedTo, $_summary, $_description);
-        }
+        // The edit form has no priority control.
+        $_priority = postInt('priority', $trackerBugsRow['priority']);
+        (new \Databases\TrackerBugs())->updateBug($_id, date('Y-m-d H:i:s', server('REQUEST_TIME')), $_category, $_priority, $_status, $_assignedTo, $_summary, $_description);
     }
     else
     {

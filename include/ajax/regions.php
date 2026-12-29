@@ -10,6 +10,7 @@
             $geoRegionsRows = (new \Databases\GeoRegions())->findByCountryId($_id);
             if (count($geoRegionsRows))
             {
+                $content .= '<option value="">Choose a Region</option>';
                 foreach ($geoRegionsRows as $geoRegionsRow)
                 {
                     $content .= '<option value="' . $geoRegionsRow['region_id'] . '">' . $geoRegionsRow['region_name'] . '</option>';
@@ -26,6 +27,7 @@
             $geoCitiesRows = (new \Databases\GeoCities())->findByRegionId($_id);
             if (count($geoCitiesRows))
             {
+                $content .= '<option value="">Choose a City</option>';
                 foreach ($geoCitiesRows as $geoCitiesRow)
                 {
                     $content .= '<option value="' . $geoCitiesRow['city_id'] . '">' . $geoCitiesRow['city_name'] . '</option>';

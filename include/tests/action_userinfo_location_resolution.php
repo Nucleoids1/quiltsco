@@ -26,7 +26,7 @@ namespace Databases {
     {
         public static array $rows = [];
 
-        public function findById(int|string $cityId): ?array
+        public function findById(int $cityId): ?array
         {
             return self::$rows[(int) $cityId] ?? null;
         }
@@ -36,7 +36,7 @@ namespace Databases {
     {
         public static array $rows = [];
 
-        public function findById(int|string $regionId): ?array
+        public function findById(int $regionId): ?array
         {
             return self::$rows[(int) $regionId] ?? null;
         }
@@ -46,7 +46,7 @@ namespace Databases {
     {
         public static array $rows = [];
 
-        public function findById(int|string $countryId): ?array
+        public function findById(int $countryId): ?array
         {
             return self::$rows[(int) $countryId] ?? null;
         }
@@ -122,6 +122,10 @@ namespace {
 
         return MembersExtras::$lastProfile;
     };
+
+    $blankLocation = $runCase(['city' => '', 'country' => '', 'region' => '']);
+    assertSameValue('', $blankLocation['city'], 'A blank city is optional and must not cause a type error.');
+    assertSameValue('', $blankLocation['region'], 'A blank region remains blank.');
 
     $cityProfile = $runCase(['city' => 100]);
     assertSameValue('United States', $cityProfile['country'], 'City case derives country from selected city.');

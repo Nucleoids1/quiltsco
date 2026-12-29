@@ -8,7 +8,7 @@ $GLOBALS['highlight'] = 'quilts';
 
 $_id = getInt('i');
 
-$quiltsRow = (new \Databases\Quilts())->findById($_id);
+$quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
 if ($quiltsRow) {
     if ($quiltsRow['finished']) {
         $GLOBALS['highlight'] = 'finished';
@@ -49,15 +49,14 @@ if ($_notice) {
     echo '<span style="color: red;">' . $_notice . '</span><br />';
     echo '<div style="padding: 5px 0px 0px 0px;"></div>';
 }
-quiltInformation($quiltsRow['id']);
-$tilesRows = (new \Databases\Tiles())->selectDistinctUserIdsByQuilt($quiltsRow['id']);
-if (count($tilesRows)) {
+$grid = new QuiltGrid($quiltsRow, $GLOBALS['auth']['id']);
+quiltInformation($quiltsRow, $grid->statistics());
+if ($grid->artistCounts) {
     $array = array();
     echo '<div style="padding: 10px 0px 0px 0px;"></div>' . "\r\n";
     echo 'The following artists worked on this quilt: ';
-    foreach ($tilesRows as $tilesRow) {
-        $tilesCount = (new \Databases\Tiles())->countByQuiltAndUserNotDeleted($quiltsRow['id'], $tilesRow['user_id']);
-        $username = getUsername($tilesRow['user_id']);
+    foreach ($grid->artistCounts as $userId => $tilesCount) {
+        $username = $grid->username($userId);
         $array[$username] = substr('0000' . $tilesCount, -4) . nameKey(strtolower($username));
     }
     arsort($array);
@@ -85,7 +84,7 @@ echo '<div style="padding: 10px 0px 0px 0px;"></div>' . "\r\n";
 echo '<span style="color: #bfdc92;">' . $quiltsRow['description'] . '</span><br />' . "\r\n";
 echo '</div>';
 
-$tilesPendingRow = (new \Databases\TilesPending())->findByQuiltAndUser($quiltsRow['id'], $GLOBALS['auth']['id']);
+$tilesPendingRow = $grid->viewerPending;
 if ($tilesPendingRow) {
     echo '<div class="header">You are currently working on a tile in this project.</div>' . "\r\n";
     echo '<div class="content">';
@@ -101,7 +100,7 @@ if ($tilesPendingRow) {
     echo csrfField();
     echo '<table style="border-collapse: collapse; border-spacing: 0;" role="presentation">';
     echo '<tr><td class="form_label_cell">Checkout Date:</td><td class="form_input_cell">' . niceDate($tilesPendingRow['started_on'], 'F j, Y @ g:ia') . '</td></tr>';
-    echo '<tr><td class="form_label_cell">Due Date:</td><td class="form_input_cell">' . niceDate($tilesPendingRow['started_on'], 'F j, Y @ g:ia', $quiltsRow['timelimit']) . '</td></tr>';
+    echo '<tr><td class="form_label_cell">Due Date:</td><td class="form_input_cell">' . niceDate($tilesPendingRow['due_date'], 'F j, Y @ g:ia') . '</td></tr>';
     echo '<tr><td class="form_label_cell"><label for="quilt_tile">Checkin Tile:</label></td><td class="form_input_cell"><input name="tile" id="quilt_tile" type="file" class="input_text"></td></tr>';
     echo '<tr><td class="form_label_cell"><label for="quilt_comment">Comment:</label></td><td class="form_input_cell"><input name="comment" id="quilt_comment" class="input_text" style="width: 320px;"></td></tr>';
     echo '<tr><td class="form_label_cell"></td><td class="form_input_cell"><input type="submit" value="Checkin This Tile" class="input_submit"></td></tr>';
@@ -118,11 +117,11 @@ if ($tilesPendingRow) {
 <div class="quilt_tiles">
     <table style="text-align: center; border-collapse: collapse; border-spacing: 0;" role="presentation" class="quilt-tiles-grid">
         <?php
+        $zoom = cookie('quilt_zoom', 1);
         for ($y = 1; $y <= $quiltsRow['quilt_height']; $y++) {
-            $zoom = cookie('quilt_zoom', 1);
             echo '<tr>' . "\r\n";
             for ($x = 1; $x <= $quiltsRow['quilt_width']; $x++) {
-                list($available, $display, $output) = tileIsAvailable($quiltsRow['id'], $x, $y, $zoom);
+                list($available, $display, $output) = tileIsAvailable($quiltsRow['id'], $x, $y, $zoom, 0, $grid);
                 echo $output . "\r\n";
             }
             echo '</tr>' . "\r\n";

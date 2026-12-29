@@ -47,7 +47,7 @@
         public function findTopCategoryStatsByThreadId(int $threadId): ?array
         {
             return $this->sqlReadRow(
-                'SELECT COUNT(*) AS num, community_threads_ratings.category_id, community_threads_categories.positive FROM community_threads_ratings, community_threads_categories WHERE community_threads_ratings.thread_id = ? AND community_threads_ratings.category_id = community_threads_categories.id GROUP BY community_threads_ratings.category_id ORDER BY num DESC, posted_on ASC LIMIT 1',
+                'SELECT COUNT(*) AS num, community_threads_ratings.category_id, community_threads_categories.positive FROM community_threads_ratings, community_threads_categories WHERE community_threads_ratings.thread_id = ? AND community_threads_ratings.category_id = community_threads_categories.id GROUP BY community_threads_ratings.category_id, community_threads_categories.positive ORDER BY num DESC, MIN(community_threads_ratings.posted_on) ASC, community_threads_ratings.category_id LIMIT 1',
                 [$threadId]
             );
         }

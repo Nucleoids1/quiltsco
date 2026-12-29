@@ -19,9 +19,7 @@ require_once __DIR__ . '/../classes/Connectors/mysql.php';
 
 $reflection = new ReflectionClass(\Connectors\Mysql::class);
 $userProperty = $reflection->getProperty('user');
-$userProperty->setAccessible(true);
 $passwordProperty = $reflection->getProperty('password');
-$passwordProperty->setAccessible(true);
 
 putenv('TEST_DB_LOGIN');
 putenv('TEST_DB_PASSWORD');

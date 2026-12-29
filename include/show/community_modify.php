@@ -48,22 +48,29 @@ if ($GLOBALS['auth']['community']['administration']) {
 if ($GLOBALS['auth']['community']['administration']) {
     echo boxOutsideTop('Community Moderators');
     $i = 0;
-    $communityPermissionsRows = (new \Databases\CommunityPermissions())->selectDistinctModeratorsByCommunity($communityRow['community_id']);
-    foreach ($communityPermissionsRows as $communityPermissionsRow) {
+    $permissions = (new \Databases\CommunityPermissions())->selectGroupedByUser($communityRow['community_id']);
+    $allPermissions = array_column((new \Databases\CommunityPermissions())->selectDistinctPermissions(), 'permission');
+    $admins = (new \Databases\Members())->selectDisplayByIds(array_keys($permissions));
+    foreach ($permissions as $userId => $granted) {
+        if (!in_array('administrator', $granted, true)) {
+            continue;
+        }
         if ($i++) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         }
         echo boxInsideTop();
-        displayAdminPerms($communityPermissionsRow['community_id'], $communityPermissionsRow['user_id'], true);
+        displayAdminPerms($communityRow['community_id'], $userId, true, $allPermissions, $admins);
         echo boxInsideBottom();
     }
-    $communityPermissionsRows = (new \Databases\CommunityPermissions())->selectDistinctNonModeratorAdminsByCommunity($communityRow['community_id']);
-    foreach ($communityPermissionsRows as $communityPermissionsRow) {
+    foreach ($permissions as $userId => $granted) {
+        if (!array_diff($granted, ['administrator'])) {
+            continue;
+        }
         if ($i++) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         }
         echo boxInsideTop();
-        displayAdminPerms($communityPermissionsRow['community_id'], $communityPermissionsRow['user_id'], false);
+        displayAdminPerms($communityRow['community_id'], $userId, false, $granted, $admins);
         echo boxInsideBottom();
     }
     echo '<div style="padding: 5px 0px 0px 0px;"></div>';
@@ -89,11 +96,12 @@ if ($GLOBALS['auth']['community']['administration']) {
     echo boxInsideTop();
 
     $i = 0;
+    $forumsBySection = (new \Databases\CommunityForums())->selectActiveGroupedBySection($communityRow['community_id']);
     $communitySectionsRows = (new \Databases\CommunitySections())->selectActiveByCommunityOrdered($communityRow['community_id']);
     $sectionCount = count($communitySectionsRows);
     if ($sectionCount) {
         foreach ($communitySectionsRows as $communitySectionsRow) {
-            $forumCount = (new \Databases\CommunityForums())->countActiveBySection($communitySectionsRow['section_id']);
+            $forumCount = count($forumsBySection[$communitySectionsRow['section_id']] ?? []);
             if ($i > 0) {
                 echo '<div style="padding: 5px 0px 0px 0px;"></div>';
             }
@@ -151,16 +159,18 @@ if ($GLOBALS['auth']['community']['administration_ban_user']) {
     $bannedCommunityUsersArr = array();
     $communityBannedUsersRows = (new \Databases\CommunityBannedUsers())->selectByCommunityOrdered($communityRow['community_id']);
     if (count($communityBannedUsersRows)) {
+        $bannedMembers = (new \Databases\Members())->selectDisplayByIds(array_column($communityBannedUsersRows, 'user_id'));
+        $addresses = (new \Databases\StatsIps())->selectForBannedUsers($communityRow['community_id']);
         foreach ($communityBannedUsersRows as $communityBannedUsersRow) {
             if ($i++) {
                 echo '<div style="padding: 5px 0px 0px 0px;"></div>';
             }
             echo '<div class="' . ($i % 2 == 1 ? 'on' : 'off') . '">';
             echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="width: 200px; vertical-align: top;">';
-            echo makeLink(safeUrl('?s=profile&u=' . getUsername($communityBannedUsersRow['user_id'])), '<b>' . safeAttr(getUsername($communityBannedUsersRow['user_id'])) . '</b>');
+            echo makeLink(safeUrl('?s=profile&u=' . getUsername($communityBannedUsersRow['user_id'], 0, $bannedMembers)), '<b>' . safeAttr(getUsername($communityBannedUsersRow['user_id'], 0, $bannedMembers)) . '</b>');
             echo '</td><td style="vertical-align: top;">';
             $j = 0;
-            $statsIpsRows = (new \Databases\StatsIps())->selectByUserOrderedIp($communityBannedUsersRow['user_id']);
+            $statsIpsRows = $addresses[$communityBannedUsersRow['user_id']] ?? [];
             foreach ($statsIpsRows as $statsIpsRow) {
                 if ($j++) {
                     echo ', ';
@@ -168,7 +178,7 @@ if ($GLOBALS['auth']['community']['administration_ban_user']) {
                 echo decodeIp($statsIpsRow['ip']);
             }
             echo '</td><td style="width: 80px; text-align: right; vertical-align: top;" class="notice_attention">';
-            echo makePostLink('?a=community_user_unban&i=' . $communityRow['community_id'] . '&name=' . getUsername($communityBannedUsersRow['user_id']), 'Unban');
+            echo makePostLink('?a=community_user_unban&i=' . $communityRow['community_id'] . '&name=' . getUsername($communityBannedUsersRow['user_id'], 0, $bannedMembers), 'Unban');
             echo '</td></tr></table>';
             echo '</div>';
         }
@@ -204,18 +214,19 @@ if ($GLOBALS['auth']['community']['administration_ban_ip']) {
     $i = 0;
     $communityBannedIpsRows = (new \Databases\CommunityBannedIps())->selectByCommunityOrdered($communityRow['community_id']);
     if (count($communityBannedIpsRows)) {
+        $ipUsers = (new \Databases\StatsIps())->selectForBannedIps($communityRow['community_id']);
         foreach ($communityBannedIpsRows as $communityBannedIpsRow) {
             echo '<div class="' . ($i % 2 ? 'on' : 'off') . '">';
             echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="width: 200px; vertical-align: top;">';
             echo decodeIp($communityBannedIpsRow['ip']);
             echo '</td><td style="vertical-align: top;">';
             $j = 0;
-            $statsIpsRows = (new \Databases\StatsIps())->selectByIpWithKnownUsers($communityBannedIpsRow['ip']);
+            $statsIpsRows = $ipUsers[$communityBannedIpsRow['ip']] ?? [];
             foreach ($statsIpsRows as $statsIpsRow) {
                 if ($j++) {
                     echo ', ';
                 }
-                echo getUsername($statsIpsRow['user_id']);
+                echo isset($statsIpsRow['username']) ? capitalize($statsIpsRow['username']) : 'System';
             }
             echo '</td><td style="width: 80px; text-align: right; vertical-align: top;" class="notice_attention">';
             echo makePostLink('?a=community_ip_unban&i=' . $communityRow['community_id'] . '&ip=' . decodeIp($communityBannedIpsRow['ip']), 'Unban');
@@ -249,20 +260,9 @@ if ($GLOBALS['auth']['community']['administration_ban_ip']) {
 
 include('../include/parts/footer.php');
 
-function displayAdminPerms($communityId, $userId, $root)
+function displayAdminPerms($communityId, $userId, $root, array $permArr, array $admins)
 {
-    $username = getUsername($userId);
-    $perms = '';
-    $permArr = array();
-    $i = 0;
-    if ($root) {
-        $permissionsRows = (new \Databases\CommunityPermissions())->selectDistinctPermissions();
-    } else {
-        $permissionsRows = (new \Databases\CommunityPermissions())->selectPermissionsByCommunityAndUser($communityId, $userId);
-    }
-    foreach ($permissionsRows as $permissionsRow) {
-        $permArr[$i++] = $permissionsRow['permission'];
-    }
+    $username = getUsername($userId, 0, $admins);
     $perms = implode(', ', $permArr);
     echo '[' . $userId . '] <span style="font-size: 1.05rem; font-weight: bold;">';
     if ($root) {

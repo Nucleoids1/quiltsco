@@ -5,7 +5,7 @@
 
     if ($_id)
     {
-        $tilesRow = (new \Databases\Tiles())->findById($_id);
+        $tilesRow = (new \Databases\Tiles())->findMetadataById($_id);
         if ($tilesRow)
         {
             $hasQuiltPermission = (new \Databases\QuiltsPermissions())->hasPermissionByUserAndQuilt($GLOBALS['auth']['id'], $tilesRow['quilt_id']);

@@ -110,12 +110,12 @@ function makeLink($actionUrl = '', $title = '', $class = '', $onclick = '')
 
 function makePostLink($actionUrl, $title, $confirmMessage = '', $buttonStyle = '')
 {
-    $confirmJs = $confirmMessage ? 'if (!confirm(' . safeJs($confirmMessage) . ')) { return false; } ' : '';
-    $style = $buttonStyle ? $buttonStyle : 'text-decoration: underline; cursor: pointer;';
+    $confirm = $confirmMessage === '' ? ''
+        : ' onsubmit="' . safeAttr('return confirm(' . safeJs($confirmMessage) . ');') . '"';
+    $style = $buttonStyle ?: 'background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer;';
     $classAttr = $buttonStyle ? '' : ' class="action_post_link"';
-    $onclick = $confirmJs . 'this.closest(\'form\').submit(); return false;';
-    return '<form action="' . safeUrl($actionUrl) . '" method="post" style="display: inline; margin: 0;">'
+    return '<form action="' . safeUrl($actionUrl) . '" method="post" style="display: inline; margin: 0;"' . $confirm . '>'
         . csrfField()
-        . '<a href="' . safeUrl($actionUrl) . '" style="' . safeAttr($style) . '"' . $classAttr . ' onClick="' . $onclick . '">' . $title . '</a>'
+        . '<button type="submit" style="' . safeAttr($style) . '"' . $classAttr . '>' . $title . '</button>'
         . '</form>';
 }

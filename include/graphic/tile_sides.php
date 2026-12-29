@@ -6,7 +6,7 @@
 
     if ($_id && $_x && $_y)
     {
-        $quiltsRow = (new \Databases\Quilts())->findById($_id);
+        $quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
         if ($quiltsRow)
         {
             $xMinus = $_x - 1;
@@ -54,15 +54,16 @@
             $white = imagecolorallocate($imDest, 255, 255, 255);
             imagefilledrectangle($imDest, $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['tile_width'] + $quiltsRow['side_pixels'] - 1, $quiltsRow['tile_height'] + $quiltsRow['side_pixels'] - 1, $white);
 
-            copyTile($_borders, 'TL', $imDest, $quiltsRow, $xMinus, $yMinus, 0, 0, $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
-            copyTile($_borders, 'TC', $imDest, $quiltsRow, $_x, $yMinus, $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['tile_width'], $quiltsRow['side_pixels']);
-            copyTile($_borders, 'TR', $imDest, $quiltsRow, $xPlus, $yMinus, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
-            copyTile($_borders, 'ML', $imDest, $quiltsRow, $xMinus, $_y, 0, $quiltsRow['side_pixels'], $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], 0, $quiltsRow['side_pixels'], $quiltsRow['tile_height']);
-            copyTile($_borders, 'MC', $imDest, $quiltsRow, $_x, $_y, $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['tile_height']);
-            copyTile($_borders, 'MR', $imDest, $quiltsRow, $xPlus, $_y, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], 0, 0, $quiltsRow['side_pixels'], $quiltsRow['tile_height']);
-            copyTile($_borders, 'BL', $imDest, $quiltsRow, $xMinus, $yPlus, 0, $quiltsRow['tile_height'] + $quiltsRow['side_pixels'], $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], 0, $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
-            copyTile($_borders, 'BC', $imDest, $quiltsRow, $_x, $yPlus, $quiltsRow['side_pixels'], $quiltsRow['tile_height'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['side_pixels']);
-            copyTile($_borders, 'BR', $imDest, $quiltsRow, $xPlus, $yPlus, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], $quiltsRow['tile_height'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
+            $cells = (new \Databases\Tiles())->selectNeighborhood($_id, [$xMinus, $_x, $xPlus], [$yMinus, $_y, $yPlus], true);
+            copyTile($cells, $_borders, 'TL', $imDest, $quiltsRow, $xMinus, $yMinus, 0, 0, $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
+            copyTile($cells, $_borders, 'TC', $imDest, $quiltsRow, $_x, $yMinus, $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['tile_width'], $quiltsRow['side_pixels']);
+            copyTile($cells, $_borders, 'TR', $imDest, $quiltsRow, $xPlus, $yMinus, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
+            copyTile($cells, $_borders, 'ML', $imDest, $quiltsRow, $xMinus, $_y, 0, $quiltsRow['side_pixels'], $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], 0, $quiltsRow['side_pixels'], $quiltsRow['tile_height']);
+            copyTile($cells, $_borders, 'MC', $imDest, $quiltsRow, $_x, $_y, $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['tile_height']);
+            copyTile($cells, $_borders, 'MR', $imDest, $quiltsRow, $xPlus, $_y, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], 0, 0, $quiltsRow['side_pixels'], $quiltsRow['tile_height']);
+            copyTile($cells, $_borders, 'BL', $imDest, $quiltsRow, $xMinus, $yPlus, 0, $quiltsRow['tile_height'] + $quiltsRow['side_pixels'], $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], 0, $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
+            copyTile($cells, $_borders, 'BC', $imDest, $quiltsRow, $_x, $yPlus, $quiltsRow['side_pixels'], $quiltsRow['tile_height'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['side_pixels']);
+            copyTile($cells, $_borders, 'BR', $imDest, $quiltsRow, $xPlus, $yPlus, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], $quiltsRow['tile_height'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
 
             header('content-type: image/png');
             header('content-disposition: inline; filename="' . $quiltsRow['id'] . '_' . $_x . '_' . $_y . '.png"');
@@ -78,11 +79,21 @@
         displayEmptyImage();
     }
 
-    function copyTile($borders, $code, $imDest, $quiltsRow, $matrixX, $matrixY, $dstX, $dstY, $srcX, $srcY, $srcW, $srcH)
+    function copyTile($cells, $borders, $code, $imDest, $quiltsRow, $matrixX, $matrixY, $dstX, $dstY, $srcX, $srcY, $srcW, $srcH)
     {
         if (strpos($borders, $code) !== false)
         {
-            $tilesRow = (new \Databases\Tiles())->findByQuiltAndMatrixNotDeleted($quiltsRow['id'], $matrixX, $matrixY);
+            $tilesRow = $cells[$matrixX][$matrixY] ?? null;
+            if ($tilesRow && $tilesRow['visibility'] < 0)
+            {
+                // Only the submitter and reviewers may preview a pending center tile.
+                $viewerId = $GLOBALS['auth']['id'];
+                if ($code !== 'MC' || !$viewerId || ($viewerId != $tilesRow['user_id']
+                    && !(new \Databases\QuiltsPermissions())->hasPermissionByUserAndQuilt($viewerId, $quiltsRow['id'])))
+                {
+                    return;
+                }
+            }
             if ($tilesRow)
             {
                 $imSrc = imagecreatefromstring($tilesRow['data_tile']);

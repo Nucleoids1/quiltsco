@@ -3,14 +3,14 @@
 
     $_comment = post('comment');
     $_id = getInt('i');
-    $_redirectPath = $_back ? './?' . $_back : './?s=quilt&i=' . $_id;
+    $_redirectPath = './?s=quilt&i=' . $_id;
     $_x = getInt('x');
     $_y = getInt('y');
 
     $tilesPendingRow = (new \Databases\TilesPending())->findByQuiltAndMatrixAndUser($_id, $_x, $_y, $GLOBALS['auth']['id']);
     if ($tilesPendingRow)
     {
-        $quiltsRow = (new \Databases\Quilts())->findById($_id);
+        $quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
         if ($quiltsRow)
         {
             $_tile = files('tile');

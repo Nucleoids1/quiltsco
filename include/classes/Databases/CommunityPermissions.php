@@ -48,7 +48,16 @@
             return $this->selectWhere([
                 'community_id' => $communityId,
                 'user_id' => $userId,
-            ], '', 0, 'permission');
+            ], 'permission');
+        }
+
+        public function selectGroupedByUser(int $communityId): array
+        {
+            $groups = [];
+            foreach ($this->selectWhere(['community_id' => $communityId], 'user_id, permission') as $row) {
+                $groups[$row['user_id']][] = $row['permission'];
+            }
+            return $groups;
         }
 
         public function selectDistinctModeratorsByCommunity(int $communityId): array
@@ -73,6 +82,21 @@
                 'SELECT DISTINCT(user_id) AS user_id, community_id FROM community_permissions WHERE community_id = ? AND permission != ?',
                 [$communityId, 'administrator']
             );
+        }
+
+        public function selectGrantedPermissions(int $userId, int $communityId, int $sectionId, int $forumId): array
+        {
+            $sql = 'SELECT permission FROM community_permissions WHERE user_id = ? AND community_id = ?';
+            $params = [$userId, $communityId];
+            if ($sectionId) {
+                $sql .= ' UNION SELECT permission FROM community_sections_permissions WHERE user_id = ? AND section_id = ?';
+                array_push($params, $userId, $sectionId);
+            }
+            if ($forumId) {
+                $sql .= ' UNION SELECT permission FROM community_forums_permissions WHERE user_id = ? AND forum_id = ?';
+                array_push($params, $userId, $forumId);
+            }
+            return array_column($this->sqlRead($sql, $params), 'permission');
         }
 
         public function selectDistinctPermissions(): array

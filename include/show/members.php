@@ -45,8 +45,7 @@ $pages = '<span class="pages">Page: ' . pages('?s=members' . ($_display ? '&d=' 
         $thumbHeight = intval(THUMB_HEIGHT / 1);
         echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td>';
         foreach ($membersRows as $membersRow) {
-            $userInfoRow = (new \Databases\MembersExtras())->findByUserId($membersRow['id']);
-            $username = getUsername($membersRow['id']);
+            $username = capitalize($membersRow['username']);
             echo boxImageTop();
             echo '<table style="width: ' . $thumbWidth . 'px; height: ' . $thumbHeight . 'px; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="text-align: center; vertical-align: top;">';
             echo '<a href="?s=profile&u=' . $username . '"><img src="?g=thumb&i=' . $membersRow['main_image_id'] . '" alt="Profile photo of ' . safeAttr($username) . '" style="width: ' . $thumbWidth . 'px; height: ' . $thumbHeight . 'px; border: solid 0px black;"></a><br />';

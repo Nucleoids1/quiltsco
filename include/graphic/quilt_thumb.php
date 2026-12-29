@@ -1,7 +1,7 @@
 <?php
     $_id = getInt('i');
 
-    $quiltsRow = (new \Databases\Quilts())->findById($_id);
+    $quiltsRow = (new \Databases\Quilts())->findCachedImage($_id, 'data_thumb');
     if ($quiltsRow)
     {
         header('Content-Type: image/png');

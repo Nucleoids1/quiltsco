@@ -10,7 +10,7 @@ include('../include/parts/header.php');
 
 $countEntries = (new \Databases\Tiles())->countPendingApprovalsByUser($GLOBALS['auth']['id']);
 $countPage = ceil($countEntries / 1);
-$pages = '<span class="pages">Page: ' . pages('?s=tiles_completed', $_page, $countPage) . '</span><br />';
+$pages = '<span class="pages">Page: ' . pages('?s=approvals', $_page, $countPage) . '</span><br />';
 ?>
 
 <h1 class="header">Approve Tiles<?php echo $countEntries ? '<br />' . $pages : '' ?></h1>
@@ -20,7 +20,7 @@ $pages = '<span class="pages">Page: ' . pages('?s=tiles_completed', $_page, $cou
     $tilesRows = (new \Databases\Tiles())->selectPendingApprovalsByUser($GLOBALS['auth']['id'], (($_page - 1) * 1), 1);
     if ($tilesRows) {
         foreach ($tilesRows as $tilesRow) {
-            $quiltsRow = (new \Databases\Quilts())->findById($tilesRow['quilt_id']);
+            $quiltsRow = (new \Databases\Quilts())->findMetadataById($tilesRow['quilt_id']);
             ?>
             <table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation">
                 <tr>

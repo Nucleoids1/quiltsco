@@ -3,7 +3,7 @@
 
     if ((new \Databases\QuiltsPermissions())->hasPermissionByUserAndQuilt($GLOBALS['auth']['id'], $_id))
     {
-         $quiltsRow = (new \Databases\Quilts())->findById($_id);
+         $quiltsRow = (new \Databases\Quilts())->findMetadataById($_id);
         if ($quiltsRow)
         {
              $tilesCount = (new \Databases\Tiles())->countByQuilt($quiltsRow['id']);

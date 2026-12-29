@@ -8,6 +8,16 @@
         protected array $primaryKey = ['quilt_id', 'matrix_x', 'matrix_y'];
         protected string $tableName = 'tiles_pending';
 
+        public function selectGridByQuilt(int $quiltId): array
+        {
+            return $this->sqlRead(
+                'SELECT t.matrix_x, t.matrix_y, t.user_id, t.started_on, t.due_date, t.borders, m.username
+                 FROM tiles_pending t LEFT JOIN members m ON m.id = t.user_id
+                 WHERE t.quilt_id = ? ORDER BY t.matrix_x, t.matrix_y',
+                [$quiltId]
+            );
+        }
+
         public function findByQuiltAndMatrix(int $quiltId, int $x, int $y): ?array
         {
             return $this->selectWhereRow([

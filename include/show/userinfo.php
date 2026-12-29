@@ -95,9 +95,11 @@ if ($_notice) {
                 <td class="form_label_cell"><label for="region">Region:</label></td>
                 <td id="region_area"><select class="input_select" name="region" id="region" onChange="updateCity(document.getElementById('region').value);">
                         <?php
+                        $regionId = 0;
                         if ($countryId) {
                             $geoRegionsRows = (new \Databases\GeoRegions())->findByCountryId($countryId);
                             if ($geoRegionsRows) {
+                                echo '<option value="">Choose a Region</option>';
                                 foreach ($geoRegionsRows as $geoRegionsRow) {
                                     $selected = ($membersExtrasRow['region'] == $geoRegionsRow['region_name']) ? ' selected' : '';
                                     if ($selected) {
@@ -121,6 +123,7 @@ if ($_notice) {
                         if ($regionId) {
                             $geoCitiesRows = (new \Databases\GeoCities())->findByRegionId($regionId);
                             if ($geoCitiesRows) {
+                                echo '<option value="">Choose a City</option>';
                                 foreach ($geoCitiesRows as $geoCitiesRow) {
                                     $selected = ($membersExtrasRow['city'] == $geoCitiesRow['city_name']) ? ' selected' : '';
                                     echo '<option value="' . $geoCitiesRow['city_id'] . '"' . $selected . '>' . $geoCitiesRow['city_name'] . '</option>';
@@ -174,11 +177,6 @@ if ($_notice) {
 </div>
 
 <script>
-    if (true) {
-        init_province();
-        initCity();
-    }
-
     function initRegion() {
         document.getElementById('region_area').innerHTML = '<select class="input_select" name="region" id="region" onChange="updateCity(document.getElementById(\'region\').value);"><option value="">Choose a Country</option></select>';
     }
@@ -200,15 +198,12 @@ if ($_notice) {
 </script>
 
 <?php
-$communityPermissionsRows = (new \Databases\CommunityPermissions())->selectAdministratorsByUser($GLOBALS['auth']['id']);
+$communityPermissionsRows = (new \Databases\CommunityPermissions())->selectAdministratorCommunitiesByUser($GLOBALS['auth']['id']);
 if ($communityPermissionsRows) {
     echo boxOutsideTop('Active Communities');
     echo boxInsideTop();
     foreach ($communityPermissionsRows as $communityPermissionsRow) {
-        $communityRow = (new \Databases\Community())->findById($communityPermissionsRow['community_id']);
-        if ($communityRow && !$communityRow['community_deleted']) {
-            echo makeLink('?s=community_modify&i=' . $communityPermissionsRow['community_id'], htmlentities($communityRow['community_name'])) . '<br />';
-        }
+        echo makeLink('?s=community_modify&i=' . $communityPermissionsRow['community_id'], htmlentities($communityPermissionsRow['community_name'])) . '<br />';
     }
     echo boxInsideBottom();
     echo boxOutsideBottom();

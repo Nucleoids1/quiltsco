@@ -23,6 +23,18 @@
             return $this->selectPrimaryKey($id);
         }
 
+        public function selectAllWithStats(): array
+        {
+            return $this->sqlRead(
+                'SELECT c.*, COALESCE(t.threads, 0) AS forum_threads, COALESCE(t.messages, 0) AS forum_messages
+                 FROM community c LEFT JOIN (
+                     SELECT s.community_id, SUM(f.forum_threads) AS threads, SUM(f.forum_messages) AS messages
+                     FROM community_sections s JOIN community_forums f ON f.section_id = s.section_id
+                     GROUP BY s.community_id
+                 ) t ON t.community_id = c.community_id ORDER BY c.community_id'
+            );
+        }
+
         public function selectAllOrderedById(): array
         {
             return $this->selectWhere([], 'community_id');

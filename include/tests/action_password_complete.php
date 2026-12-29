@@ -17,7 +17,7 @@ assertTrue($contents !== false, 'password_complete.php is readable.');
 if ($contents !== false) {
     assertContains("require_once('../include/functions/password_policy.php');", $contents, 'password_complete.php loads shared password policy helper.');
     assertContains('validatePasswordForAuthFlow($_pass1, $_pass2)', $contents, 'password_complete.php validates passwords through shared helper.');
-    assertContains('$GLOBALS[\'notice\'] = $passwordError;', $contents, 'password_complete.php surfaces helper validation messages to users.');
+    assertContains('$_notice = $passwordError;', $contents, 'password_complete.php surfaces helper validation messages to users.');
 }
 
 finishTest('action_password_complete.php');

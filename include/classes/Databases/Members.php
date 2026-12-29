@@ -5,9 +5,23 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['id', 'username', 'email', 'password', 'code', 'sha1', 'main_image_id', 'deleted', 'created_on'];
+        protected array $fields = ['id', 'username', 'email', 'password', 'main_image_id', 'deleted', 'created_on'];
         protected string $primaryKey = 'id';
         protected string $tableName = 'members';
+
+        public function selectDisplayByIds(array $userIds): array
+        {
+            $ids = array_values(array_unique($userIds));
+            if (!$ids) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            return $this->sqlRead(
+                "SELECT m.id, m.username, m.main_image_id, l.laston FROM members m
+                 LEFT JOIN members_laston l ON l.user_id = m.id WHERE m.id IN ($in)",
+                $ids, ['arrayKey' => 'id']
+            );
+        }
 
         public function findByUsernameExcludingUserId(string $username, int $excludeUserId): ?array
         {
@@ -38,14 +52,14 @@
         public function selectPageByUsername(int $offset, int $limit): array
         {
             return $this->sqlRead(
-                'SELECT id, main_image_id FROM members ORDER BY username' . $this->buildLimitOffsetClause($limit, $offset)
+                'SELECT id, username, main_image_id FROM members ORDER BY username' . $this->buildLimitOffsetClause($limit, $offset)
             );
         }
 
         public function selectPageByUsernamePrefix(string $prefix, int $offset, int $limit): array
         {
             return $this->sqlRead(
-                'SELECT id, main_image_id FROM members WHERE username LIKE ? ORDER BY username' . $this->buildLimitOffsetClause($limit, $offset),
+                'SELECT id, username, main_image_id FROM members WHERE username LIKE ? ORDER BY username' . $this->buildLimitOffsetClause($limit, $offset),
                 [$prefix . '%']
             );
         }

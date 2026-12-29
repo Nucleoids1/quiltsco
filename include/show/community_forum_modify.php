@@ -47,18 +47,19 @@ echo boxOutsideTop('Forum Moderators');
 echo boxInsideTop();
 
 $i = 0;
-$communityForumsPermissionsRows = (new \Databases\CommunityForumsPermissions())->selectDistinctUserIdsByForum($communityRow['forum_id']);
+$communityForumsPermissionsRows = (new \Databases\CommunityForumsPermissions())->selectModerators($communityRow['forum_id']);
 if (count($communityForumsPermissionsRows)) {
+    $moderators = (new \Databases\Members())->selectDisplayByIds(array_keys($communityForumsPermissionsRows));
     foreach ($communityForumsPermissionsRows as $communityForumsPermissionsRow) {
         if ($i++) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         }
         echo '[' . $communityForumsPermissionsRow['user_id'] . '] <span style="font-size: 1.05rem; font-weight: bold;">';
-        echo makeLink(safeUrl('?s=community_admin_modify_forum&i=' . $communityRow['forum_id'] . '&admin_name=' . getUsername($communityForumsPermissionsRow['user_id'])), safeAttr(getUsername($communityForumsPermissionsRow['user_id']))) . '</span>';
-        echo ' [' . makePostLink('?a=community_admin_delete_forum&i=' . $communityRow['forum_id'] . '&admin_name=' . getUsername($communityForumsPermissionsRow['user_id']), 'remove', 'Are you sure you want to remove this admin?') . ']';
+        echo makeLink(safeUrl('?s=community_admin_modify_forum&i=' . $communityRow['forum_id'] . '&admin_name=' . getUsername($communityForumsPermissionsRow['user_id'], 0, $moderators)), safeAttr(getUsername($communityForumsPermissionsRow['user_id'], 0, $moderators))) . '</span>';
+        echo ' [' . makePostLink('?a=community_admin_delete_forum&i=' . $communityRow['forum_id'] . '&admin_name=' . getUsername($communityForumsPermissionsRow['user_id'], 0, $moderators), 'remove', 'Are you sure you want to remove this admin?') . ']';
         echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         $j = 0;
-        $communityForumsPermissionsUserRows = (new \Databases\CommunityForumsPermissions())->selectByForumAndUser($communityRow['forum_id'], $communityForumsPermissionsRow['user_id']);
+        $communityForumsPermissionsUserRows = $communityForumsPermissionsRow['permissions'];
         foreach ($communityForumsPermissionsUserRows as $communityForumsPermissionsUserRow) {
             if ($j++) {
                 echo ', ';

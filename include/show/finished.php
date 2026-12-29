@@ -1,7 +1,6 @@
 <?php
 require_once('../include/functions/pages.php');
 require_once('../include/functions/quilt_information.php');
-require_once('../include/functions/tile_is_available.php');
 
 $GLOBALS['highlight'] = 'finished';
 
@@ -44,31 +43,7 @@ if ($quiltsRows) {
         echo boxImageBottom();
         echo '</td><td class="inside" style="padding-left: 10px; font-size: 1.0rem; vertical-align: top;">';
         echo '<a href="?s=quilt&i=' . $quiltsRow['id'] . '" style="font-weight: bold;">' . $quiltsRow['name'] . '</a><br />' . "\r\n";
-        quiltInformation($quiltsRow['id']);
-        /*
-            $i = 0;
-            $tilesRows = (new \Databases\Tiles())->selectRandomVisibleByQuilt($quiltsRow['id']); // Raw SQL kept in DB layer for RAND() ordering
-            if ($tilesRows)
-            {
-                foreach ($tilesRows as $tilesRow)
-                {
-                    if ($i >= 10)
-                    {
-                        break;
-                    }
-                    list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y']);
-                    if ($display)
-                    {
-                        if (!$i)
-                        {
-                            echo '<div style="padding: 5px 0px 0px 0px;"></div>';
-                        }
-                        echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr(getUsername($tilesRow['user_id'])) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr(getUsername($tilesRow['user_id'])) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: 50px; height: 50px; border: 0px;"></a>' . "\r\n";
-                        $i++;
-                    }
-                }
-            }
-            */
+        quiltInformation($quiltsRow, $quiltsRow['stats']);
         echo '</td></tr></table>' . "\r\n";
     }
     echo '</div>' . "\r\n";

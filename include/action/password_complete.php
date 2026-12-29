@@ -27,7 +27,7 @@
     $passwordError = validatePasswordForAuthFlow($_pass1, $_pass2);
     if ($passwordError !== null)
     {
-        $GLOBALS['notice'] = $passwordError;
+        $_notice = $passwordError;
         include('../include/show/password_complete.php');
         die;
     }

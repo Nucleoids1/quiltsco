@@ -17,6 +17,12 @@ namespace Databases {
             return in_array($permission, self::$userPerms, true);
         }
 
+        public function selectGrantedPermissions(int $userId, int $communityId, int $sectionId, int $forumId): array
+        {
+            return array_merge(self::$userPerms, $sectionId ? CommunitySectionsPermissions::$perms : [],
+                $forumId ? CommunityForumsPermissions::$perms : []);
+        }
+
         public function selectDistinctPermissions(): array
         {
             $all = array_unique(array_merge(['administrator'], self::$userPerms, CommunitySectionsPermissions::$perms, CommunityForumsPermissions::$perms));

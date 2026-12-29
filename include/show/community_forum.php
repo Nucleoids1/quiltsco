@@ -86,12 +86,15 @@ echo boxOutsideBottom();
 $pageCount = ceil($communityForumsRow['forum_threads'] / COMMUNITY_THREADS_PER_PAGE);
 $pages = '<span class="pages">Page: ' . pages('?s=community_forum&i=' . $communityForumsRow['forum_id'], $_page, $pageCount, true) . '</span>';
 
-$communityThreadsRows = (new \Databases\CommunityThreads())->selectPageByForum($communityForumsRow['forum_id'], (($_page - 1) * COMMUNITY_THREADS_PER_PAGE), COMMUNITY_THREADS_PER_PAGE);
+$communityThreadsRows = (new \Databases\CommunityThreads())->selectPageByForum($communityForumsRow['forum_id'], (($_page - 1) * COMMUNITY_THREADS_PER_PAGE), COMMUNITY_THREADS_PER_PAGE, $GLOBALS['auth']['id']);
 if (count($communityThreadsRows)) {
     echo boxOutsideTop('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . $communityForumsRow['community_name'] . '</a> - ' . $communityForumsRow['forum_name_' . language()] . '<br />' . $pages, '[ <a href="?s=community_help">Help</a>' . ($GLOBALS['auth']['id'] ? ' | ' . makePostLink('?a=community_mark_forum&i=' . $communityForumsRow['forum_id'], 'Mark All As Viewed') . '' : '') . ' ]');
     $i = 0;
     $stickiesHeader = 0;
     $normalHeader = 0;
+    $authors = (new \Databases\Members())->selectDisplayByIds(array_merge(
+        array_column($communityThreadsRows, 'thread_user_id'), array_column($communityThreadsRows, 'latest_author')
+    ));
     foreach ($communityThreadsRows as $communityThreadsRow) {
         if ($i++) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
@@ -104,12 +107,7 @@ if (count($communityThreadsRows)) {
         $newReplyCount = 0;
         $newThread = 0;
         if ($GLOBALS['auth']['id']) {
-            $communityThreadsPointersRow = (new \Databases\CommunityThreadsPointers())->findByUserAndThread($GLOBALS['auth']['id'], $communityThreadsRow['thread_id']);
-            if ($communityThreadsPointersRow) {
-                $newReplyCount = (new \Databases\CommunityMessages())->countByThreadIdAfterMessage($communityThreadsRow['thread_id'], $communityThreadsPointersRow['message_id']);
-            } else {
-                $newReplyCount = $communityThreadsRow['thread_messages'];
-            }
+            $newReplyCount = $communityThreadsRow['unread'];
             if ($newReplyCount) {
                 $newThread = 1;
             }
@@ -126,33 +124,13 @@ if (count($communityThreadsRows)) {
             if ($communityThreadsRow['thread_user_id'] == $GLOBALS['auth']['id']) {
                 $myReplyCount['num'] = 1;
             } else {
-                $myReplyCount['num'] = (new \Databases\CommunityMessages())->countByUserAndThreadId($GLOBALS['auth']['id'], $communityThreadsRow['thread_id']);
+                $myReplyCount['num'] = $communityThreadsRow['replied'];
             }
         } else {
             $myReplyCount['num'] = 0;
         }
-        $newtitle = '';
-        if ($communityThreadsRow['thread_tile']) {
-            $tilesRow = (new \Databases\Tiles())->findById($communityThreadsRow['thread_tile']);
-            if ($tilesRow) {
-                if ($tilesRow['comment']) {
-                    $newtitle = substr($tilesRow['comment'], 0, 50);
-                }
-            } else {
-                $newtitle = 'Removed Tile';
-            }
-        }
-        $newquilt = '';
-        if ($communityThreadsRow['thread_quilt']) {
-            $quiltsRow = (new \Databases\Quilts())->findById($communityThreadsRow['thread_quilt']);
-            if ($quiltsRow) {
-                if ($quiltsRow['name']) {
-                    $newquilt = substr($quiltsRow['name'], 0, 50);
-                }
-            } else {
-                $newquilt = 'Removed Quilt';
-            }
-        }
+        $newtitle = isset($communityThreadsRow['tile_id']) ? substr($communityThreadsRow['tile_comment'], 0, 50) : 'Removed Tile';
+        $newquilt = isset($communityThreadsRow['quilt_id']) ? substr($communityThreadsRow['quilt_name'], 0, 50) : 'Removed Quilt';
         if ($communityThreadsRow['thread_tile']) {
             $threadLink = makeLink('?s=tile&i=' . $communityThreadsRow['thread_tile'] . '#l', htmlentities($newtitle ? $newtitle : $communityThreadsRow['thread_title']));
         } elseif ($communityThreadsRow['thread_quilt']) {
@@ -160,7 +138,7 @@ if (count($communityThreadsRows)) {
         } else {
             $threadLink = makeLink('?s=community_thread&i=' . $communityThreadsRow['thread_id'] . '#l', htmlentities($communityThreadsRow['thread_title']));
         }
-        echo '<td style="padding-left: 8px;"><div style="font-weight: bold; font-size: 1.0rem; display: inline;"' . ($myReplyCount['num'] ? ' class="notice_good"' : ' class="notice_error"') . '>&raquo;</div>&nbsp;<div style="font-weight: bold; font-size: 1.0rem; display: inline;">' . $threadLink . ($status ? $status : '') . '</div><div>' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityThreadsRow['thread_user_id'], 1) . '</div></td>';
+        echo '<td style="padding-left: 8px;"><div style="font-weight: bold; font-size: 1.0rem; display: inline;"' . ($myReplyCount['num'] ? ' class="notice_good"' : ' class="notice_error"') . '>&raquo;</div>&nbsp;<div style="font-weight: bold; font-size: 1.0rem; display: inline;">' . $threadLink . ($status ? $status : '') . '</div><div>' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityThreadsRow['thread_user_id'], 1, $authors) . '</div></td>';
         echo '<td style="width: 80px; padding-right: 5px; text-align: right; vertical-align: top;">' . SHOW_COMMUNITY_FORUM_VIEWS . ':</td>';
         echo '<td style="width: 130px; vertical-align: top;"><b>' . ($communityThreadsRow['thread_views'] > 1000 ? '<span class="notice_error">' : '') . number_format($communityThreadsRow['thread_views']) . ($communityThreadsRow['thread_views'] > 1000 ? '</span>' : '') . '</b><br />' . threadOverallRating($communityThreadsRow['thread_id']) . '</td>';
         echo '<td style="width: 80px; padding-right: 5px; text-align: right; vertical-align: top;">' . SHOW_COMMUNITY_FORUM_REPLIES . ':</td>';
@@ -176,9 +154,8 @@ if (count($communityThreadsRows)) {
         echo '<b>' . ($communityThreadsRow['thread_messages'] > 100 ? '<span class="notice_error">' : '') . number_format($communityThreadsRow['thread_messages']) . ($communityThreadsRow['thread_messages'] > 100 ? '</span>' : '') . '</b> ' . SHOW_COMMUNITY_FORUM_TOTAL;
         echo '</td>';
         echo '<td style="width: 240px; vertical-align: top;">' . niceDate($communityThreadsRow['thread_last_posted_on'], 'D M j, y @ g:ia');
-        $communityMessagesRow = (new \Databases\CommunityMessages())->findLatestByThreadId($communityThreadsRow['thread_id']);
-        if ($communityMessagesRow) {
-            echo '<br />' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityMessagesRow['message_user_id'], 1);
+        if (isset($communityThreadsRow['latest_author'])) {
+            echo '<br />' . SHOW_COMMUNITY_FORUM_BY . ': ' . getUsername($communityThreadsRow['latest_author'], 1, $authors);
         }
         echo '</td>';
         echo '</tr></table>';

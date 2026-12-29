@@ -5,18 +5,22 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['forum_id', 'section_id', 'forum_name_en', 'forum_name_fr', 'forum_name_sp', 'forum_description_en', 'forum_description_fr', 'forum_description_sp', 'forum_order_id', 'forum_deleted', 'forum_locked', 'forum_ratings', 'forum_edit_first_message', 'forum_always_show_first_message', 'forum_threads', 'forum_messages'];
+        protected array $fields = ['forum_id', 'section_id', 'forum_name_english', 'forum_name_french', 'forum_description_english', 'forum_description_french', 'forum_order_id', 'forum_deleted', 'forum_locked', 'forum_automated', 'forum_threads', 'forum_messages', 'forum_last_message_id'];
         protected string $primaryKey = 'forum_id';
         protected string $tableName = 'community_forums';
 
-        public function findByLegacyId(int $id): ?array
+        public function selectActiveGroupedBySection(int $communityId, bool $ordered = true): array
         {
-            return $this->selectWhereRow(['id' => $id]);
-        }
-
-        public function selectAllLegacyOrderedById(): array
-        {
-            return $this->selectWhere([], 'id');
+            $sql = 'SELECT f.* FROM community_forums f JOIN community_sections s ON s.section_id = f.section_id
+                    WHERE s.community_id = ? AND s.section_deleted = 0 AND f.forum_deleted = 0';
+            if ($ordered) {
+                $sql .= ' ORDER BY f.section_id, f.forum_order_id';
+            }
+            $groups = [];
+            foreach ($this->sqlRead($sql, [$communityId]) as $row) {
+                $groups[$row['section_id']][] = $row;
+            }
+            return $groups;
         }
 
         public function selectActiveBySection(int $sectionId): array
@@ -223,9 +227,31 @@
         /**
          * Update forum last post ID
          */
-        public function updateForumLastPostId(int $forumId, int $lastPostId): void
-        {
-            $this->updateWhere(['forum_last_post_id' => $lastPostId], ['forum_id' => $forumId]);
-        }
 
+        public function refreshForumStats(?int $forumId, string $todo = 'ABCD', ?int $communityId = null, ?int $sectionId = null): void
+        {
+            $updates = [];
+            if (str_contains($todo, 'A')) {
+                $updates[] = 'forum_threads = (SELECT COUNT(*) FROM community_threads t WHERE t.forum_id = f.forum_id)';
+            }
+            $messages = ' FROM community_threads t JOIN community_messages m ON m.thread_id = t.thread_id WHERE t.forum_id = f.forum_id';
+            if (str_contains($todo, 'B')) {
+                $updates[] = 'forum_messages = (SELECT COUNT(*)' . $messages . ')';
+            }
+            if (str_contains($todo, 'C') || str_contains($todo, 'D')) {
+                $updates[] = 'forum_last_message_id = (SELECT COALESCE(MAX(m.message_id), 0)' . $messages . ')';
+            }
+            if (!$updates) {
+                return;
+            }
+            $sql = 'UPDATE community_forums AS f SET ' . implode(', ', $updates);
+            if ($forumId !== null) {
+                $this->sqlWrite($sql . ' WHERE f.forum_id = ?', [$forumId]);
+            } elseif ($sectionId !== null) {
+                $this->sqlWrite($sql . ' WHERE f.section_id = ? AND EXISTS
+                    (SELECT 1 FROM community_sections s WHERE s.section_id = f.section_id AND s.community_id = ?)', [$sectionId, $communityId]);
+            } else {
+                $this->sqlWrite($sql);
+            }
+        }
     }

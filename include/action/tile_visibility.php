@@ -2,11 +2,11 @@
     require_once('../include/functions/create_quilt_image_cache.php');
 
     $_id = getInt('i');
-    $_visibility = postInt('visibility', 0, true);
+    $_visibility = postInt('visibility', 2, true);
 
     if ($_id)
     {
-        $tilesRow = (new \Databases\Tiles())->findById($_id);
+        $tilesRow = (new \Databases\Tiles())->findMetadataById($_id);
         if ($tilesRow)
         {
             $hasQuiltPermission = (new \Databases\QuiltsPermissions())->hasPermissionByUserAndQuilt($GLOBALS['auth']['id'], $tilesRow['quilt_id']);

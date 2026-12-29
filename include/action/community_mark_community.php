@@ -8,22 +8,8 @@
         die;
     }
 
-    $communitySectionsRows = (new \Databases\CommunitySections())->selectActiveByCommunity($communityRow['community_id']);
-    foreach ($communitySectionsRows AS $communitySectionsRow)
-    {
-        $communityForumsRows = (new \Databases\CommunityForums())->selectActiveBySection($communitySectionsRow['section_id']);
-        foreach ($communityForumsRows AS $communityForumsRow)
-        {
-            $communityThreadsRows = (new \Databases\CommunityThreads())->selectRecentByForum($communityForumsRow['forum_id'], COMMUNITY_THREADS_PER_PAGE * 2);
-            foreach ($communityThreadsRows AS $communityThreadsRow)
-            {
-                //if ($communityThreadsRow['thread_sticky'] == 0)
-                //{
-                    (new \Databases\CommunityThreadsPointers())->upsertPointer($communityThreadsRow['thread_id'], $GLOBALS['auth']['id'], $communityThreadsRow['thread_last_message_id']);
-                //}
-            }
-        }
-    }
+    $threads = (new \Databases\CommunityThreads())->selectRecentPointersByCommunity($communityRow['community_id'], COMMUNITY_THREADS_PER_PAGE * 2);
+    (new \Databases\CommunityThreadsPointers())->markRead($GLOBALS['auth']['id'], $threads);
 
     header('Location: ./?s=community&i=' . $communityRow['community_id']);
     die;

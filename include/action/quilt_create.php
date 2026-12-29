@@ -1,7 +1,15 @@
 <?php
     require_once('../include/functions/create_quilt_image_cache.php');
 
+    if (empty($GLOBALS['auth']['id']) || empty($GLOBALS['auth']['create_quilt']))
+    {
+        redirectWithNotice('You do not have permission to create a quilt.', './?s=quilts');
+    }
+
     $_description = post('description');
+    $_edgeWrap = postInt('edge_wrap');
+    $_photographsAllowed = postInt('photographs_allowed');
+    $_startAnywhere = postInt('start_anywhere');
     $_level = postInt('level');
     $_moderated = postInt('moderated');
     $_multiple = postInt('multiple', 1);
@@ -21,6 +29,10 @@
     }
 
     $errors = '';
+    if ($_edgeWrap > 3 || $_photographsAllowed > 1 || $_startAnywhere > 1)
+    {
+        $errors .= 'Choose valid wrapping, photograph and checkout options.<br />';
+    }
 
     if (strlen($_name) < 4)
     {
@@ -117,10 +129,13 @@
             $_showAll,
             $_workOnAll,
             $_multiple,
-            $_moderated
+            $_moderated,
+            $_edgeWrap,
+            $_photographsAllowed,
+            $_startAnywhere,
+            $GLOBALS['auth']['id']
         );
-        createQuiltImageCache($temp);
-        (new \Databases\QuiltsPermissions())->grantPermission($GLOBALS['auth']['id'], $mysqlInsertId, 'root');
+        createQuiltImageCache($mysqlInsertId);
     }
 
     header('Location: ./?s=quilts_moderate');

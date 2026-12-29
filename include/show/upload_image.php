@@ -10,7 +10,7 @@ include('../include/parts/header.php');
 
 $entries['num'] = (new \Databases\GalleryImages())->countByUserId($GLOBALS['auth']['id']);
 $pageCount = ceil($entries['num'] / IMAGES_PER_PAGE);
-$pages = 'Page: ' . pages('?s=image_upload', $_page, $pageCount) . '<br />';
+$pages = 'Page: ' . pages('?s=upload_image', $_page, $pageCount) . '<br />';
 ?>
 
 <h1 class="header">Graphix Image Upload</h1>

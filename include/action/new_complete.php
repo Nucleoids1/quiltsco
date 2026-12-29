@@ -74,7 +74,7 @@
     (new \Databases\MembersExtras())->createExtras($mysqlInsertId);
     (new \Databases\MembersLaston())->createLaston($mysqlInsertId);
     (new \Databases\MembersCreate())->deleteByEmail($email);
-
+    createMemberOnlineSession($mysqlInsertId);
 
     header('Location: ./?s=userinfo');
     die;

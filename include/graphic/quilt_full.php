@@ -4,13 +4,13 @@
     $_force = getInt('force');
     $_id = getInt('i');
 
-    $quiltsRow = (new \Databases\Quilts())->findById($_id);
+    if ($_force) {
+        createQuiltImageCache($_id);
+    }
+    $field = get('format') == 'jpg' ? 'data_full_jpg' : 'data_full_png';
+    $quiltsRow = (new \Databases\Quilts())->findCachedImage($_id, $field);
     if ($quiltsRow)
     {
-        if ($_force) {
-            createQuiltImageCache($_id);
-            $quiltsRow = (new \Databases\Quilts())->findById($_id);
-        }
         if (get('format') == 'jpg')
         {
             header('Content-Type: image/jpeg');

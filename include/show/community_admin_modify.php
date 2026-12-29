@@ -67,8 +67,9 @@ echo boxInsideTop();
     <div style="padding: 5px 0px 0px 0px;"></div>
     <?php
     $communityPermissionsRows = (new \Databases\CommunityPermissions())->selectDistinctPermissionsExcept(['admin', 'administrator']);
+    $granted = array_column((new \Databases\CommunityPermissions())->selectPermissionsByCommunityAndUser($communityRow['community_id'], $userId), 'permission');
     foreach ($communityPermissionsRows as $communityPermissionsRow) {
-        $hasPerm = (new \Databases\CommunityPermissions())->hasPermissionByCommunityAndUser($communityRow['community_id'], $userId, $communityPermissionsRow['permission']);
+        $hasPerm = in_array($communityPermissionsRow['permission'], $granted, true);
         echo '<input type="checkbox" name="' . safeAttr($communityPermissionsRow['permission']) . '"' . ($hasPerm ? 'CHECKED' : '') . '> ' . safeAttr($communityPermissionsRow['permission']) . '<br />';
     }
     ?>

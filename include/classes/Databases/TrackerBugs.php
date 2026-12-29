@@ -5,7 +5,7 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['id', 'user_id', 'posted_on', 'modified_on', 'category', 'priority', 'status', 'assigned_to', 'summary', 'description'];
+        protected array $fields = ['id', 'user_id', 'posted_on', 'modified_on', 'category', 'priority', 'status', 'assigned_to', 'summary', 'description', 'views'];
         protected string $primaryKey = 'id';
         protected string $tableName = 'tracker_bugs';
 
@@ -32,6 +32,7 @@
                 'assigned_to' => $assignedTo,
                 'summary' => $summary,
                 'description' => $description,
+                'views' => 0,
             ]);
         }
 
@@ -52,10 +53,19 @@
 
         public function findByFilters(int $status, int $category): array
         {
-            $where = [];
-            if ($status) { $where['status'] = $status; }
-            if ($category) { $where['category'] = $category; }
-            return $this->selectWhere($where, 'id DESC');
+            $sql = 'SELECT b.id, b.user_id, b.category, b.status, b.summary, b.posted_on,
+                           (SELECT COUNT(*) FROM tracker_bugs_comments c WHERE c.link_id = b.id) AS comments
+                    FROM tracker_bugs b WHERE 1 = 1';
+            $params = [];
+            if ($status) {
+                $sql .= ' AND b.status = ?';
+                $params[] = $status;
+            }
+            if ($category) {
+                $sql .= ' AND b.category = ?';
+                $params[] = $category;
+            }
+            return $this->sqlRead($sql . ' ORDER BY b.id DESC', $params);
         }
 
         public function reopen(int $id): void

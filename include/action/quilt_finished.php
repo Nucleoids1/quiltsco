@@ -1,21 +1,21 @@
 <?php
+    require_once('../include/functions/create_quilt_image_cache.php');
+
     $_id = getInt('i');
 
     if ((new \Databases\QuiltsPermissions())->hasRootPermissionByUserAndQuilt($GLOBALS['auth']['id'], $_id))
     {
-         $quiltsRow = (new \Databases\Quilts())->findById($_id);
-        if ($quiltsRow)
+        $quilts = new \Databases\Quilts();
+        $quilt = $quilts->findUnfinishedById($_id);
+        if ($quilt && !(new \Databases\TilesPending())->countByQuilt($_id)
+            && (new \Databases\Tiles())->hasCompleteGrid($_id, $quilt['quilt_width'], $quilt['quilt_height']))
         {
-            $tilesPendingCount = (new \Databases\TilesPending())->countByQuilt($quiltsRow['id']);
-            if (!$tilesPendingCount)
-            {
-                $number = $quiltsRow['quilt_width'] * $quiltsRow['quilt_height'];
-                 $tilesCount = (new \Databases\Tiles())->countByQuiltNotDeleted($quiltsRow['id']);
-                if ($number == $tilesCount)
-                {
-                     (new \Databases\Quilts())->markFinished($quiltsRow['id']);
-                }
-            }
+            $quilts->markFinished($_id);
+            createQuiltImageCache($_id);
+        }
+        elseif ($quilt)
+        {
+            makeCookie('notice', 'All tiles must be checked in and approved before finishing a quilt.');
         }
     }
 

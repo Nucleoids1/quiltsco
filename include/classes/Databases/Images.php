@@ -5,9 +5,20 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = true;
-        protected array $fields = ['id', 'user_id', 'width', 'height', 'full_image', 'file_type', 'posted_on', 'commented_on', 'porn', 'category', 'thumb', 'views', 'views_ip'];
+        protected array $fields = ['id', 'user_id', 'width', 'height', 'file_type', 'posted_on', 'commented_on', 'views', 'views_ip'];
         protected string $primaryKey = 'id';
         protected string $tableName = 'images';
+
+        public function selectDimensionsByIds(array $ids): array
+        {
+            if (!$ids) {
+                return [];
+            }
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            return $this->sqlRead(
+                "SELECT id, width, height FROM images WHERE id IN ($in)", $ids, ['arrayKey' => 'id']
+            );
+        }
 
         public function findNextImageId(int $imageId): ?array
         {
@@ -51,7 +62,11 @@
 
         public function findPageOrderedByPostedOn(int $limit, int $offset): array
         {
-            return $this->selectWhere([], 'posted_on DESC', $limit, ['offset' => $offset]);
+            return $this->sqlRead(
+                'SELECT i.id, m.username, (SELECT COUNT(*) FROM images_comments c WHERE c.link_id = i.id) AS comments
+                 FROM images i LEFT JOIN members m ON m.id = i.user_id ORDER BY i.posted_on DESC'
+                 . $this->buildLimitOffsetClause($limit, $offset)
+            );
         }
 
         public function findThreeBefore(int $id): array
