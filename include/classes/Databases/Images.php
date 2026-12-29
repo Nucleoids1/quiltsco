@@ -17,11 +17,6 @@
             );
         }
 
-        public function resetLegacyAutoIncrement(): void
-        {
-            $this->sqlWrite('ALTER TABLE images PACK_KEYS=1 CHECKSUM=0 DELAY_KEY_WRITE=0 AUTO_INCREMENT=1');
-        }
-
         public function tableExistsInMaster(string $tableName): bool
         {
             $tables = $this->sqlRead('SHOW TABLES', [], ['master' => 'master']);

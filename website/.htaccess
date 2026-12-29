@@ -1,0 +1,17 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Only the front controller serves PHP requests. The test runner remains CLI-only.
+<FilesMatch "(?i)^(?:\.|test\.php$|.*(?:~|\.(?:bak|backup|env|ini|log|old|orig|sql))$)">
+    Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule ^(?:images|javascript)/.*\.(?:php[0-9]*|phtml|phar|cgi|pl|py|shtml|asp|aspx)(?:[./]|$) - [F,END,NC]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Content-Security-Policy "base-uri 'none'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"
+</IfModule>

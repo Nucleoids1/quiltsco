@@ -183,9 +183,10 @@ function getMainImageId($id)
     }
 }
 
-function makeCacheCode()
+function makeCacheCode(): string
 {
-    return random_int(intval('1' . str_repeat('0', strlen(strval(PHP_INT_MAX)) - 1)), PHP_INT_MAX);
+    // Keep temporary image names at 18 digits on both 32- and 64-bit PHP.
+    return sprintf('%09d%09d', random_int(100000000, 999999999), random_int(0, 999999999));
 }
 
 function hasPermission($userId, $permission)
@@ -201,45 +202,29 @@ function hasPermission($userId, $permission)
 
 function makeCookie($name, $value, $time = 365)
 {
-    if ($time) {
-        $newtime = time() + 60 * 60 * 24 * $time;
-    } else {
-        $newtime = 0;
-    }
-    $domain = resolveCookieDomain();
-    $secure = (strtolower(server('HTTPS')) === 'on' || server('HTTPS') === '1' || strtolower(server('HTTP_X_FORWARDED_PROTO')) === 'https');
-
-    $cookieOptions = [
-        'expires' => $newtime,
-        'path' => '/',
-        'secure' => $secure,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ];
-    if ($domain !== '') {
-        $cookieOptions['domain'] = $domain;
-    }
-
-    setcookie($name, $value, $cookieOptions);
+    $expires = $time ? time() + 86400 * $time : 0;
+    setcookie($name, $value, quiltscoCookieOptions($expires));
 }
 
 function killCookie($name)
 {
-    $domain = resolveCookieDomain();
-    $secure = (strtolower(server('HTTPS')) === 'on' || server('HTTPS') === '1' || strtolower(server('HTTP_X_FORWARDED_PROTO')) === 'https');
+    setcookie($name, '', quiltscoCookieOptions(time() - 3600));
+}
 
-    $cookieOptions = [
-        'expires' => time() - 3600,
+function quiltscoCookieOptions(int $expires): array
+{
+    $options = [
+        'expires' => $expires,
         'path' => '/',
-        'secure' => $secure,
+        'secure' => true,
         'httponly' => true,
         'samesite' => 'Lax',
     ];
+    $domain = resolveCookieDomain();
     if ($domain !== '') {
-        $cookieOptions['domain'] = $domain;
+        $options['domain'] = $domain;
     }
-
-    setcookie($name, '', $cookieOptions);
+    return $options;
 }
 
 function resolveCookieDomain()

@@ -74,7 +74,6 @@ function processUploads()
                     (new \Databases\Images())->deleteById($pictureId);
                     (new \Databases\ImagesBinaries(binariesPath($pictureId)))->deleteImageData($pictureId);
                     (new \Databases\ImagesHashes())->deleteImageHash($pictureId);
-                    (new \Databases\Images())->resetLegacyAutoIncrement();
                     return array(0, 0, 'Corrupt Image - Filename: ' . $_picture['name']);
                 }
                 return array(0, 0, 'Image Too Small - Filename: ' . $_picture['name']);
@@ -172,7 +171,6 @@ function processFile($file)
                 (new \Databases\Images())->deleteById($pictureId);
                 (new \Databases\ImagesBinaries(binariesPath($pictureId)))->deleteImageData($pictureId);
                 (new \Databases\ImagesHashes())->deleteImageHash($pictureId);
-                (new \Databases\Images())->resetLegacyAutoIncrement();
                 return array(0, 0, 'Corrupt Image - Filename: ' . basename($file));
             }
             return array(0, 0, 'Image Too Small - Filename: ' . basename($file));

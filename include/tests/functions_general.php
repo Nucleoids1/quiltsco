@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../functions/general.php';
 require_once __DIR__ . '/_functions_test_helpers.php';
 
-assertFunctionFileContract('general.php', ['cookie', 'unsetCookie', 'cookieInt', 'files', 'redirectWithNotice', 'get', 'addBase64Padding', 'encodeUrlPath', 'decodeUrlPath', 'getInt', 'post', 'postInt', 'postArray', 'server', 'hasForwardedHostHeader', 'niceDate', 'getUsername', 'capitalize', 'getUserId', 'getMainImageId', 'makeCacheCode', 'hasPermission', 'makeCookie', 'killCookie', 'resolveCookieDomain', 'language', 'makeClickableRep', 'block', 'safeAttr', 'safeHtml', 'safeUrl', 'getCanonicalAppBaseUrl', 'buildCanonicalAppUrl', 'safeJs']);
+assertFunctionFileContract('general.php', ['cookie', 'unsetCookie', 'cookieInt', 'files', 'redirectWithNotice', 'get', 'addBase64Padding', 'encodeUrlPath', 'decodeUrlPath', 'getInt', 'post', 'postInt', 'postArray', 'server', 'hasForwardedHostHeader', 'niceDate', 'getUsername', 'capitalize', 'getUserId', 'getMainImageId', 'makeCacheCode', 'hasPermission', 'makeCookie', 'killCookie', 'quiltscoCookieOptions', 'resolveCookieDomain', 'language', 'makeClickableRep', 'block', 'safeAttr', 'safeHtml', 'safeUrl', 'getCanonicalAppBaseUrl', 'buildCanonicalAppUrl', 'safeJs']);
 
 $_GET = ['name' => 'quilt', 'int' => '42', 'negative' => '-3', 'arr' => ['x']];
 $_POST = ['title' => 'post title', 'count' => '9', 'negative' => '-8', 'items' => ['a', 'b']];
@@ -59,7 +59,15 @@ $_SERVER['HTTP_X_FORWARDED_HOST'] = 'proxy.example';
 assertTrue(hasForwardedHostHeader(), 'hasForwardedHostHeader is true when X-Forwarded-Host is present.');
 $_SERVER['HTTP_HOST'] = 'www.example.test:443';
 assertSameValue('example.test', resolveCookieDomain(), 'resolveCookieDomain only uses HTTP_HOST and normalizes host/port/www.');
+$expectedCookie = [
+    'expires' => 0, 'path' => '/', 'secure' => true,
+    'httponly' => true, 'samesite' => 'Lax', 'domain' => 'example.test',
+];
+assertSameValue($expectedCookie, quiltscoCookieOptions(0), 'Cookies require HTTPS even when no proxy header is present.');
+$expectedCookie['expires'] = 1;
+assertSameValue($expectedCookie, quiltscoCookieOptions(1), 'Expired cookies have the same domain, path and flags.');
 $_SERVER['HTTP_HOST'] = 'localhost';
+assertTrue(!isset(quiltscoCookieOptions(0)['domain']), 'Local cookies are host-only.');
 assertSameValue('', resolveCookieDomain(), 'resolveCookieDomain returns empty string for localhost.');
 unset($_SERVER['HTTP_X_FORWARDED_HOST']);
 

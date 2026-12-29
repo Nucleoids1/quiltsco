@@ -279,7 +279,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute([$id]);
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, [$id]);
         $return = $prepare->affected_rows;
         if ($this->autoClose) {
@@ -407,7 +407,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute($wheresValues);
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, $wheresValues);
         $return = $prepare->affected_rows;
         if ($this->autoClose) {
@@ -456,7 +456,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_values($insertArray));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_values($insertArray));
         // Return lastInsertId for autoincrement tables, affectedRows for non-autoincrement
         $return = $this->autoIncrement ? $prepare->insert_id : $prepare->affected_rows;
@@ -530,7 +530,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_values($insertArray));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_values($insertArray));
         $return = $prepare->affected_rows;
         if ($this->autoClose) {
@@ -576,7 +576,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_values($insertArray));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_values($insertArray));
         $return = $prepare->affected_rows;
         if ($this->autoClose) {
@@ -624,7 +624,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute([$id]);
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, [$id]);
         $query = $prepare->get_result();
         if ($this->autoClose) {
@@ -706,7 +706,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute($wheresValues);
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, $wheresValues);
         $query = $prepare->get_result();
         if ($this->autoClose) {
@@ -780,7 +780,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute($wheresValues);
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, $wheresValues);
         $query = $prepare->get_result();
         if ($this->autoClose) {
@@ -821,7 +821,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute($wheresValues);
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, $wheresValues);
         $query = $prepare->get_result();
         if ($this->autoClose) {
@@ -835,66 +835,34 @@ class Mysql
         return $result ? (int)$result['count'] : 0;
     }
 
-    /**
-     * Log query execution failures
-     *
-     * Internal error logging method that writes to PHP error log when a query fails.
-     * Called automatically after every query execution to capture failures.
-     *
-     * @param bool $return The return value from execute() (true on success, false on failure)
-     * @param array $data The function arguments that were passed to the calling method
-     * @return void
-     */
-    public function sendError($return, $data)
+    // Keep the calling operation and numeric error code, never the query,
+    // bound values, server error message, session data or request URL.
+    private function logDatabaseFailure(string $stage, int $errno): void
+    {
+        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3);
+        $caller = $trace[2]['function'] ?? 'query';
+        error_log(sprintf('Quiltsco MySQL %s failed in %s (code %d)', $stage, $caller, $errno));
+    }
+
+    // Existing callers may still pass diagnostic arguments. Do not log them.
+    public function sendError($return, $data = [])
     {
         if (!$return) {
-            error_log('[Mysql->sendError] [' . server('REQUEST_URI') . ']: ' . json_encode([$data, 'backtrace' => debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5)]));
+            $this->logDatabaseFailure('execution', 0);
         }
     }
 
-    /**
-     * Log MySQL error messages with query details
-     *
-     * Internal error logging method that writes MySQL errors to PHP error log.
-     * Logs error number, error message, SQL query, and bound values for debugging.
-     * Called automatically after every query execution to capture database errors.
-     *
-     * @param \mysqli $mysqli The MySQL connection object
-     * @param string $sql The SQL query that was executed
-     * @param array $vals The values that were bound to the prepared statement
-     * @return void
-     */
     public function sendErrorMessage($mysqli, $sql, $vals)
     {
-        if (!$mysqli->errno) {
-            return;
+        if ($mysqli->errno) {
+            $this->logDatabaseFailure('query', (int) $mysqli->errno);
         }
-        error_log('[Mysql->sendErrorMessage] [' . server('REQUEST_URI') . ']: ' . json_encode([$mysqli->errno, $mysqli->error, $sql, $vals, 'backtrace' => debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5)]));
     }
 
-    /**
-     * Validate prepared statement and log errors
-     *
-     * Checks if prepared statement creation succeeded and logs detailed error information
-     * if it failed. This catches SQL syntax errors, invalid table/column names, and other
-     * prepare-time issues before execution.
-     *
-     * @param \mysqli_stmt|false $prepare The prepared statement object or false on failure
-     * @param \mysqli $connection The MySQL connection object
-     * @param string $sql The SQL query that was attempted to be prepared
-     * @param array $vals The values that would be bound to the prepared statement
-     * @return bool True if prepare succeeded, false if it failed
-     */
     public function checkPrepare($prepare, $connection, $sql, $vals)
     {
         if ($prepare === false) {
-            error_log('[Mysql->checkPrepare] [' . server('REQUEST_URI') . ']: Bad query - prepare() failed: ' . json_encode([
-                'error' => $connection->error,
-                'errno' => $connection->errno,
-                'sql' => $sql,
-                'values' => $vals,
-                'backtrace' => debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5)
-            ]));
+            $this->logDatabaseFailure('prepare', (int) $connection->errno);
             return false;
         }
         return true;
@@ -936,7 +904,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_values($values));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_values($values));
         $query = $prepare->get_result();
         if ($this->autoClose) {
@@ -982,7 +950,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_values($values));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_values($values));
         $query = $prepare->get_result();
         if ($this->autoClose) {
@@ -1019,7 +987,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_values($values));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_values($values));
         $return = $prepare->affected_rows;
         if ($this->autoClose) {
@@ -1162,7 +1130,7 @@ class Mysql
             return false;
         }
         $success = $prepare->execute(array_merge($updatesValues, $wheresValues));
-        $this->sendError($success, func_get_args());
+        $this->sendError($success);
         $this->sendErrorMessage($connection, $sql, array_merge($updatesValues, $wheresValues));
         $return = $prepare->affected_rows;
         if ($this->autoClose) {

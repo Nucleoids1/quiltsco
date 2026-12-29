@@ -26,7 +26,7 @@
 
         public function createTable()
         {
-            return $this->sqlWrite('CREATE TABLE IF NOT EXISTS `' . $this->tableName . '` (`image_id` mediumint(8) unsigned NOT NULL, `full` mediumblob NOT NULL, `thumb` mediumblob NOT NULL, `original` mediumblob NOT NULL, PRIMARY KEY (`image_id`)) ENGINE = MYISAM DEFAULT CHARSET = utf8mb4');
+            return $this->sqlWrite('CREATE TABLE IF NOT EXISTS `' . $this->tableName . '` (`image_id` mediumint(8) unsigned NOT NULL, `full` mediumblob NOT NULL, `thumb` mediumblob NOT NULL, `original` mediumblob NOT NULL, PRIMARY KEY (`image_id`)) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4');
         }
 
         public function findByImageId(int $imageId): ?array

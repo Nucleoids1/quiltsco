@@ -1,25 +1,9 @@
 <?php
-    set_error_handler("myErrorHandler");
-    function myErrorHandler($errno, $errstr, $errfile, $errline)
-    {
-        $_requestUri = server('REQUEST_URI');
-        switch ($errno) {
-            case E_USER_ERROR:
-                error_log("[E_USER_ERROR] " . $_requestUri . ": [" . $errno . "] " . $errstr . " LINE " . $errline . " IN " . $errfile);
-                die;
-            case E_USER_WARNING:
-                error_log("[E_USER_WARNING] " . $_requestUri . ": [" . $errno . "] " . $errstr . " LINE " . $errline . " IN " . $errfile);
-                die;
-            case E_USER_NOTICE:
-                error_log("[E_USER_NOTICE] " . $_requestUri . ": [" . $errno . "] " . $errstr . " LINE " . $errline . " IN " . $errfile);
-                break;
-            case E_DEPRECATED:
-                error_log("[E_DEPRECATED] " . $_requestUri . ": [" . $errno . "] " . $errstr . " LINE " . $errline . " IN " . $errfile);
-                break;
-            default:
-                error_log("[DEFAULT] " . $_requestUri . ": [" . $errno . "] " . $errstr . " LINE " . $errline . " IN " .$errfile);
-                break;
-        }
+    require_once __DIR__ . '/../include/functions/diagnostics.php';
+    set_error_handler('myErrorHandler');
+    if (PHP_SAPI !== 'cli') {
+        set_exception_handler('quiltscoExceptionHandler');
+        header('Cache-Control: no-store, private');
     }
 
     define('INDEX.PHP', 1);

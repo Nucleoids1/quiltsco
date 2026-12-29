@@ -187,9 +187,7 @@ function loadAuthMember()
                 }
             } else {
                 error_log(sprintf(
-                    'Session validation failed for user_id=%d, sha1=%s. IP match: %s, UA match: %s',
-                    $membersOnlineRow['user_id'],
-                    substr($sha1, 0, 8),
+                'Session validation failed. IP match: %s, UA match: %s',
                     $ipValid ? 'yes' : 'no',
                     $uaValid ? 'yes' : 'no'
                 ));

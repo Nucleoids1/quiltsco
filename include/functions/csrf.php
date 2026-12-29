@@ -81,7 +81,7 @@ function csrfCheck(bool $debugMode = false)
         return true;
     }
 
-    error_log('CSRF validation failed: ' . server('REQUEST_METHOD') . ' ' . server('REQUEST_URI') . ' ip=' . server('REMOTE_ADDR'));
+    error_log('Quiltsco: CSRF validation failed.');
     if ($debugMode) {
         return false;
     }
