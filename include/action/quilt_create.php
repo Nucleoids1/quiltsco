@@ -34,7 +34,7 @@
         $errors .= 'Choose valid wrapping, photograph and checkout options.<br />';
     }
 
-    if (strlen($_name) < 4)
+    if (mb_strlen($_name, 'UTF-8') < 4)
     {
         $errors .= 'The name of the quilt must be 4 or more characters.<br />';
     }

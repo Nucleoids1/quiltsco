@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/member_portrait.php';
 function comments($link, $table)
 {
     if (!in_array($table, ['tracker_bugs_comments', 'tiles_comments', 'quilts_comments', 'images_comments', 'members_comments'])) {
@@ -22,7 +23,9 @@ function comments($link, $table)
             $username = getUsername($commentsRow['user_id'], 0, $authors);
             $imageId = $authors[$commentsRow['user_id']]['main_image_id'] ?? 0;
             echo '<table style="font-size: 1.0rem; width: 100%; border-collapse: collapse; border-spacing: 0;"><tr>';
-            echo '<td style="width: 86px; vertical-align: top;"><a href="?s=image&i=' . $imageId . '"><img src="?g=thumb&i=' . $imageId . '" style="width: 80px; height: 60px; float: left; border: solid 2px black; margin-right: 10px;" alt=""></a></td>';
+            $portraitUrl = $imageId ? '?s=image&i=' . (int)$imageId : '?s=profile&u=' . rawurlencode($username);
+            echo '<td style="width: 86px; vertical-align: top;"><a href="' . safeUrl($portraitUrl) . '">'
+                . memberPortrait($username, $imageId, 80, 60) . '</a></td>';
             echo '<td style="vertical-align: top;">';
             echo '<a href="?s=profile&u=' . safeAttr($username) . '"><b>' . safeAttr($username) . '</b></a> said @ ' . niceDate($commentsRow['posted_on']) . ($GLOBALS['auth']['root'] || $GLOBALS['auth']['id'] == $commentsRow['user_id'] ? ' [ ' . makePostLink('?a=comment_delete&i=' . $commentsRow['id'] . '&link=' . $commentsRow['link_id'] . '&table=' . $table . '&b=' . encodeUrlPath(server('QUERY_STRING')), 'Delete', 'Delete this comment?') . ' ]' : '');
             echo '<div style="margin: 4px 20px 4px 20px;">' . nl2br(safeHtml($commentsRow['comment'])) . '</div>';

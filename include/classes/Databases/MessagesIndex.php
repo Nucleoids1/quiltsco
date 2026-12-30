@@ -18,6 +18,47 @@
             return (int)($row['num'] ?? 0);
         }
 
+        public function rebuildFromMessages(): void
+        {
+            $connection = $this->sql->connect('master');
+            if (!$connection->begin_transaction()) {
+                throw new \RuntimeException('Could not start inbox rebuild.');
+            }
+            try {
+                // DELETE, unlike TRUNCATE, can be rolled back if the replacement fails.
+                if ($this->sqlWrite('DELETE FROM messages_index') === false) {
+                    throw new \RuntimeException('Could not clear the inbox index.');
+                }
+                // Keep the latest message per direction. The largest id wins equal timestamps.
+                $received = $this->sqlWrite(
+                    'INSERT INTO messages_index (receiver_id, sender_id, last_received, message_id_received, message_id_sent)
+                     SELECT recipiant_id, sender_id, posted_on, id, 0 FROM (
+                         SELECT id, sender_id, recipiant_id, posted_on,
+                                ROW_NUMBER() OVER (PARTITION BY sender_id, recipiant_id ORDER BY posted_on DESC, id DESC) AS position_in_pair
+                         FROM messages
+                     ) ranked WHERE position_in_pair = 1'
+                );
+                // Opposite directions share the same two users. Leave absent timestamps
+                // at their schema defaults, including on MySQL with strict mode enabled.
+                $paired = $this->sqlWrite(
+                    'UPDATE messages_index i JOIN messages_index r
+                       ON r.receiver_id = i.sender_id AND r.sender_id = i.receiver_id
+                     SET i.last_sent = r.last_received, i.message_id_sent = r.message_id_received'
+                );
+                $sentOnly = $this->sqlWrite(
+                    'INSERT INTO messages_index (receiver_id, sender_id, last_sent, message_id_received, message_id_sent)
+                     SELECT sender_id, receiver_id, last_received, 0, message_id_received
+                     FROM messages_index WHERE message_id_sent = 0'
+                );
+                if ($received === false || $paired === false || $sentOnly === false || !$connection->commit()) {
+                    throw new \RuntimeException('Could not rebuild the inbox index.');
+                }
+            } catch (\Throwable $error) {
+                $connection->rollback();
+                throw $error;
+            }
+        }
+
         public function truncateTable(): void
         {
             $this->sqlWrite('TRUNCATE TABLE messages_index');

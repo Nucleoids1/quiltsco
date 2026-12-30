@@ -5,7 +5,7 @@
 
         protected string $database = 'quiltsco';
         protected array $fields = ['image_id', 'full_hash', 'full_size', 'thumb_hash', 'thumb_size', 'original_hash', 'original_size'];
-        protected array $primaryKey = ['hash', 'size'];
+        protected array $primaryKey = ['image_id'];
         protected string $tableName = 'images_hashes';
 
         /**
@@ -40,19 +40,19 @@
             $this->deleteWhere(['image_id' => $imageId]);
         }
 
-        public function findByFullHashAndSize(string $hash, int $size): ?array
+        public function findDuplicate(string $hash, int $size): ?array
         {
-            return $this->selectWhereRow(['full_hash' => $hash, 'full_size' => $size]);
-        }
-
-        public function findByThumbHashAndSize(string $hash, int $size): ?array
-        {
-            return $this->selectWhereRow(['thumb_hash' => $hash, 'thumb_size' => $size]);
-        }
-
-        public function findByOriginalHashAndSize(string $hash, int $size): ?array
-        {
-            return $this->selectWhereRow(['original_hash' => $hash, 'original_size' => $size]);
+            // Keep the previous preference for full images, then thumbnails, then originals.
+            return $this->sqlReadRow(
+                'SELECT image_id FROM (
+                    SELECT image_id, 1 AS preference FROM images_hashes WHERE full_hash = ? AND full_size = ?
+                    UNION ALL
+                    SELECT image_id, 2 FROM images_hashes WHERE thumb_hash = ? AND thumb_size = ?
+                    UNION ALL
+                    SELECT image_id, 3 FROM images_hashes WHERE original_hash = ? AND original_size = ?
+                 ) matches_by_size ORDER BY preference, image_id LIMIT 1',
+                [$hash, $size, $hash, $size, $hash, $size]
+            );
         }
 
         public function createRecord(int $imageId, string $fullHash, int $fullSize, string $originalHash, int $originalSize): void

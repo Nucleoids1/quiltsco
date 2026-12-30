@@ -142,29 +142,8 @@ if ($_notice) {
                 <td><input name="website" id="userinfo_website" value="<?php echo safeAttr($membersExtrasRow['website']) ?>" class="input_text" style="width: 240px;"></td>
             </tr>
             <tr>
-                <td class="form_label_cell"><label for="userinfo_aim">AOL Messenger:</label></td>
-                <td><input name="aim" id="userinfo_aim" value="<?php echo safeAttr($membersExtrasRow['aim']) ?>" class="input_text" style="width: 160px;"></td>
-            </tr>
-            <tr>
-                <td class="form_label_cell"><label for="userinfo_icq">ICQ Messenger:</label></td>
-                <td><input name="icq" id="userinfo_icq" value="<?php echo ($membersExtrasRow['icq'] != 0) ? safeAttr($membersExtrasRow['icq']) : '' ?>" class="input_text" style="width: 160px;"></td>
-            </tr>
-            <tr>
-                <td class="form_label_cell"><label for="userinfo_msn">MSN Messenger:</label></td>
-                <td><input name="msn" id="userinfo_msn" value="<?php echo safeAttr($membersExtrasRow['msn']) ?>" class="input_text" style="width: 240px;"></td>
-            </tr>
-            <tr>
-                <td class="form_label_cell"><label for="userinfo_yahoo">Yahoo Messenger:</label></td>
-                <td><input name="yahoo" id="userinfo_yahoo" value="<?php echo safeAttr($membersExtrasRow['yahoo']) ?>" class="input_text" style="width: 240px;"></td>
-            </tr>
-            <tr>
-                <td class="form_label_cell"><label for="userinfo_gtalk">Google Talk:</label></td>
-                <td><input name="gtalk" id="userinfo_gtalk" value="<?php echo safeAttr($membersExtrasRow['gtalk']) ?>" class="input_text" style="width: 240px;"></td>
-            </tr>
-            <tr>
                 <td class="form_label_cell">Options:</td>
                 <td>
-                    <label for="userinfo_privacy"><input name="privacy" id="userinfo_privacy" type="checkbox" value="1" <?php echo $membersExtrasRow['privacy'] ? ' checked' : '' ?>> Show Messenger Info Only To My Friends</label><br />
                     <label for="userinfo_notification"><input name="notification" id="userinfo_notification" type="checkbox" value="1" <?php echo $membersExtrasRow['notification'] ? ' checked' : '' ?>> Email Notification On New Message</label><br />
                 </td>
             </tr>

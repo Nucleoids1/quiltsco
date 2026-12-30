@@ -1,0 +1,992 @@
+body
+{
+    background: #303538;
+    color: #cccccc;
+    font-family: 'Verdana', 'Geneva', 'sans-serif';
+    font-size: 1.0rem;
+    margin: 0;
+    padding: 0;
+}
+h1.header, h2.header
+{
+    display: block;
+    margin: 0 0 5px 0;
+}
+.hidden
+{
+    border: 0;
+    clip: rect(0, 0, 0, 0);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}
+input:-webkit-autofill, 
+textarea:-webkit-autofill, 
+select:-webkit-autofill { 
+    box-shadow: 0 0 0 1000px #0b0f12 inset !important; 
+    -webkit-box-shadow: 0 0 0 1000px #0b0f12 inset !important; 
+    -webkit-text-fill-color: #ffb36b !important; 
+    transition: background-color 9999s ease-in-out 0s;
+    
+}
+input:-webkit-autofill::first-line,
+textarea:-webkit-autofill::first-line,
+select:-webkit-autofill::first-line
+{
+  font-size: 0.8125rem !important;
+}
+td, tr
+{
+    font-family: 'Verdana', 'Geneva', 'sans-serif';
+    font-size: 1.0rem;
+}
+.form_label_cell
+{
+    width: 200px;
+    text-align: right;
+    padding: 4px 6px;
+}
+.form_input_cell
+{
+    padding: 4px 6px;
+}
+.content, .outside_main
+{
+    padding: 5px;
+    color: #cccccc;
+    border: 2px #282c2f solid;
+    margin-bottom: 5px;
+    border-radius: 8px;
+}
+.content a,
+.content a:visited
+{
+    color: #9be9ff;
+    text-decoration: underline;
+    text-decoration-color: rgba(155, 233, 255, 0.6);
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    text-shadow: 0 0 5px rgba(155, 233, 255, 0.18);
+    transition: color 0.2s ease, text-decoration-color 0.2s ease, text-shadow 0.2s ease;
+}
+.content a:hover,
+.content a:active,
+.content a:focus
+{
+    color: #ffd18a;
+    outline: none;
+    text-decoration-color: rgba(255, 209, 138, 0.9);
+    text-shadow: 0 0 8px rgba(255, 209, 138, 0.45);
+}
+a:has(img)
+{
+    border-bottom: none !important;
+    text-decoration: none !important;
+}
+.fixup_fill
+{
+    padding: 1px;
+}
+.form
+{
+    margin: 0px;
+    display: inline;
+}
+.header
+{
+    padding: 5px 15px 5px 15px;
+    background-color: #282c2f;
+    color: #c7ff70;
+    font-size: 1.05rem;
+    font-weight: bold;
+    border: 1px #282c2f solid;
+    border-radius: 8px;
+    margin-bottom: 5px;
+}
+.header td
+{
+    color: #c7ff70;
+    font-size: 1.05rem;
+    font-weight: bold;
+}
+.header a,
+.header a:visited
+{
+    border-bottom: 1px solid rgba(155, 233, 255, 0.35);
+    color: #9be9ff;
+    display: inline-block;
+    padding: 0 2px;
+    text-decoration: none;
+    text-shadow: 0 0 6px rgba(155, 233, 255, 0.25);
+    transition: border-color 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+}
+.header a:hover,
+.header a:active,
+.header a:focus
+{
+    border-bottom-color: rgba(255, 209, 138, 0.85);
+    color: #ffd18a;
+    outline: none;
+    text-shadow: 0 0 8px rgba(255, 209, 138, 0.45);
+}
+.footer
+{
+    background: #1f2427;
+    border: 1px solid #282c2f;
+    border-radius: 8px;
+    color: #aeb9bf;
+    margin: 4px 0 6px;
+    padding: 6px 10px;
+}
+.footer a,
+.footer a:visited
+{
+    border-bottom: 1px solid rgba(196, 210, 220, 0.45);
+    color: #d0dee8;
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+}
+.footer a:hover,
+.footer a:active,
+.footer a:focus
+{
+    border-bottom-color: rgba(143, 243, 255, 0.9);
+    color: #8ff3ff;
+    outline: none;
+    text-shadow: 0 0 8px rgba(143, 243, 255, 0.4);
+}
+.quilt_tiles
+{
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: auto;
+}
+.quilt_tiles .quilt-tiles-grid
+{
+    margin: 0 auto;
+}
+.quilt_tiles td
+{
+    color: #d9e7ee;
+    font-size: 1.0rem;
+    padding: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+.quilt_tiles a,
+.quilt_tiles a:visited
+{
+    color: #7ee6ff;
+    text-decoration: underline;
+    text-decoration-color: rgba(126, 230, 255, 0.7);
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    text-shadow: 0 0 6px rgba(126, 230, 255, 0.2);
+}
+.quilt_tiles a:hover,
+.quilt_tiles a:active,
+.quilt_tiles a:focus
+{
+    color: #ffd596;
+    text-decoration-color: rgba(255, 213, 150, 0.95);
+    text-shadow: 0 0 10px rgba(255, 213, 150, 0.45);
+}
+.image
+{
+    background: #303538;
+    border: 2px solid #282c2f;
+    color: #FFFFFF;
+    float: left;
+    margin: 5px 5px 0 0;
+    padding: 5px;
+    text-align: center;
+    font-size: 0.9rem;
+    border-radius: 8px;
+}
+.image a:link, .image a:visited
+{
+    color: #FF7777;
+    text-decoration: none;
+}
+.image a:hover, .image a:active
+{
+    color: #FF9900;
+    text-decoration: none;
+}
+.image_hover
+{
+    background: #404548;
+    border: 2px solid #FF9900;
+    color: #FFFFFF;
+    float: left;
+    margin: 5px 5px 0 0;
+    padding: 5px;
+    text-align: center;
+    font-size: 0.9rem;
+    border-radius: 8px;
+}
+.image_hover a:link, .image_hover a:visited
+{
+    color: #FF7777;
+    text-decoration: none;
+}
+.image_hover a:hover, .image_hover a:active
+{
+    color: #FF9900;
+    text-decoration: none;
+}
+.image_link
+{
+    color: #FF7777;
+    text-decoration: none;
+}
+.image_link_hover
+{
+    color: #FF9900;
+    text-decoration: none;
+}
+.input_select
+{
+    background-color: #0b0f12;
+    border: 1px solid #31d8ff;
+    border-radius: 6px;
+    color: #ffb36b;
+    -webkit-text-fill-color: #ffb36b;
+    caret-color: #ffb36b;
+    font-size: 1.0rem;
+    line-height: 1.35;
+    min-height: 30px;
+    padding: 4px 34px 4px 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, #31d8ff 50%), linear-gradient(135deg, #31d8ff 50%, transparent 50%);
+    background-position: calc(100% - 17px) calc(50% - 2px), calc(100% - 11px) calc(50% - 2px);
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+    box-sizing: border-box;
+    height: 30px;
+}
+.input_select:active
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 1px;
+    border-color: #65e6ff;
+    box-shadow: 0 0 0 2px rgba(49, 216, 255, 0.25), 0 0 8px rgba(49, 216, 255, 0.5);
+}
+.input_select:focus,
+.input_select:focus-visible
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 1px;
+    border-color: #65e6ff;
+    box-shadow: 0 0 0 2px rgba(49, 216, 255, 0.25), 0 0 8px rgba(49, 216, 255, 0.5);
+}
+.input_select:hover
+{
+    border-color: #65e6ff;
+    background-color: #10171c;
+}
+.input_submit
+{
+    background: linear-gradient(180deg, #1a252d 0%, #0d1419 100%);
+    border: 1px solid #2ed8ff;
+    border-radius: 8px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    color: #8ff3ff;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 0.2px;
+    min-height: 32px;
+    padding: 6px 14px;
+    text-shadow: 0 0 5px rgba(46, 216, 255, 0.35);
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.05s ease;
+}
+.input_submit:active
+{
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.input_submit:disabled
+{
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+.input_submit:focus,
+.input_submit:focus-visible
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 1px;
+    border-color: #65e6ff;
+    box-shadow: 0 0 0 2px rgba(49, 216, 255, 0.25), 0 0 8px rgba(49, 216, 255, 0.5);
+}
+.input_submit:hover
+{
+    background: linear-gradient(180deg, #233541 0%, #13232d 100%);
+    border-color: #72ebff;
+    box-shadow: 0 0 0 2px rgba(49, 216, 255, 0.15), 0 3px 10px rgba(49, 216, 255, 0.18);
+    color: #d9fbff;
+}
+.input_text
+{
+    background-color: #0b0f12;
+    border: 1px solid #31d8ff;
+    border-radius: 6px;
+    box-sizing: border-box;
+    color: #ffb36b;
+    font-size: 1.0rem;
+    height: 30px;
+    line-height: 1.35;
+    padding: 4px 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.input_text:focus,
+.input_text:focus-visible
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 1px;
+    border-color: #65e6ff;
+    box-shadow: 0 0 0 2px rgba(49, 216, 255, 0.25), 0 0 8px rgba(49, 216, 255, 0.5);
+
+}
+.inside
+{
+    background: #303538;
+    border-color: #282c2f;
+    border-style: solid;
+    border-width: 2px;
+    color: #FFFFFF;
+    font-size: 1.0rem;
+    padding: 8px;
+    border-radius: 0px 8px 8px 8px;
+}
+.inside a
+{
+    color: #78c8ff;
+    text-decoration: underline;
+    text-decoration-color: rgba(120, 200, 255, 0.6);
+    text-underline-offset: 2px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease, text-shadow 0.2s ease;
+}
+.inside a:visited
+{
+    color: #78c8ff;
+    text-decoration-color: rgba(120, 200, 255, 0.6);
+}
+.inside a:hover
+{
+    color: #c5e9ff;
+    text-decoration-color: rgba(197, 233, 255, 0.95);
+    text-shadow: 0 0 8px rgba(120, 200, 255, 0.45);
+}
+.inside a:focus,
+.inside a:focus-visible
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+.main_navigation
+{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.main_navigation li
+{
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    font-weight: bold;
+}
+.main_navigation li a,
+.main_navigation li a:visited
+{
+    display: block;
+    background: #21262a;
+    border: 3px solid #46535c;
+    border-radius: 6px;
+    color: #bceeff;
+    padding: 14px 16px;
+    font-size: 1.0rem;
+    line-height: 1.2;
+    text-decoration: none;
+    text-shadow: 0 0 6px rgba(141, 232, 255, 0.2);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.main_navigation li a:hover,
+.main_navigation li a:active
+{
+    background: #283037;
+    border-color: #6f8794;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(141, 232, 255, 0.2);
+}
+.main_navigation li a:focus,
+.main_navigation li a:focus-visible
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 2px;
+    border-color: #7fd8f0;
+    color: #ffffff;
+}
+.main_navigation li.active a,
+.main_navigation li.active a:visited
+{
+    background: rgba(127, 232, 255, 0.15);
+    border-color: #7fe8ff;
+    color: #dff8ff;
+    box-shadow: 0 0 8px rgba(127, 232, 255, 0.25);
+}
+.logo a
+{
+    display: inline-block;
+    border: 0;
+    line-height: 0px;
+}
+.logo a:focus,
+.logo a:focus-visible
+{
+    outline: 2px solid #31d8ff;
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+.logo a img
+{
+    border: 0;
+}
+.top a,
+.top a:visited
+{
+    color: #9be9ff;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(155, 233, 255, 0.45);
+    padding: 1px 2px;
+    text-shadow: 0 0 5px rgba(155, 233, 255, 0.25);
+    transition: border-color 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+}
+.top a:hover,
+.top a:active
+{
+    color: #ffd18a;
+    border-bottom-color: rgba(255, 209, 138, 0.9);
+    text-shadow: 0 0 7px rgba(255, 209, 138, 0.45);
+}
+.top a:focus,
+.top a:focus-visible
+{
+    color: #ffd18a;
+    outline: 2px solid #31d8ff;
+    outline-offset: 1px;
+    border-radius: 2px;
+    border-bottom-color: rgba(255, 209, 138, 0.9);
+}
+.major_fill
+{
+    margin: 10px;
+    padding: 5px;
+    background-color: #101316;
+    border: 0px #000000 solid;
+    border-radius: 8px;
+}
+.minor_fill
+{
+    padding: 5px 5px 0px 5px;
+    background-color: #303538;
+    color: #cccccc;
+    border: 0px #000000 solid;
+    border-radius: 8px;
+}
+.notice_attention
+{
+    color: #FFFF00;
+    font-family: Verdana, Arial;
+}
+.notice_error
+{
+    color: #FF7777;
+    font-family: Verdana, Arial;
+}
+.notice_good
+{
+    color: #00FF00;
+    font-family: Verdana, Arial;
+}
+.pages
+{
+    color: #cccccc;
+    font-size: 1.0rem;
+}
+.skip-link
+{
+    position: absolute;
+    top: -40px;
+    left: 0;
+    padding: 8px;
+    background: #000;
+    color: #fff;
+    z-index: 100;
+}
+.skip-link:focus
+{
+    top: 0;
+}
+
+/* The full account bar can be wider than a laptop viewport. */
+.compact-toggle, .quilt-tools { display: none; }
+.top #account-panel { white-space: normal !important; }
+.top.signed-in #account-panel > span {
+    display: inline-block;
+    position: relative;
+    white-space: nowrap;
+    padding: 9px clamp(6px, 0.75vw, 20px) !important;
+}
+.top.signed-in #account-panel > span a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.quilt_tiles a[href^="?s=tile_checkout"] {
+    display: inline-block;
+    padding-block: 0.6em;
+}
+.quilt_tiles a:focus {
+    outline: 3px solid #ffdb77;
+    outline-offset: 3px;
+    background: #101316;
+}
+@media (max-width: 1100px) {
+    .top table, .top tbody, .top tr, .top td,
+    .navigation table, .navigation tbody, .navigation tr, .navigation td {
+        display: block;
+        box-sizing: border-box;
+        height: auto !important;
+        width: 100%;
+        text-align: center !important;
+    }
+    .top .account-links {
+        padding: 3px 8px !important;
+        white-space: normal !important;
+        line-height: 2;
+    }
+    .top #account-panel { padding: 0 8px 6px !important; }
+    .navigation .logo { padding: 5px !important; }
+    .logo img { width: 186px !important; height: auto !important; }
+    .navigation td:last-child { padding: 3px 8px 9px !important; }
+    .main_navigation { justify-content: center; }
+    .main_navigation li a, .main_navigation li a:visited {
+        padding: 10px 12px;
+        border-width: 2px;
+        font-size: 0.9rem;
+    }
+}
+@media (max-width: 900px) {
+    main { overflow-wrap: anywhere; }
+    .major_fill { margin: 6px; padding: 2px; }
+    .minor_fill { padding: 3px; }
+    .header { padding: 8px; }
+    .content { padding: 8px; line-height: 1.45; }
+    .content, .outside_main { overflow-x: auto; }
+    .content img:not(.tile-context img) { max-width: 100%; height: auto !important; }
+    .header > table, .header > table > tbody, .header > table > tbody > tr,
+    .header > table > tbody > tr > td,
+    .stack-layout, .stack-layout > tbody, .stack-layout > tbody > tr, .stack-layout > tbody > tr > td,
+    main form table:has(.form_label_cell), main form table:has(.form_label_cell) > tbody,
+    main tr:has(> .form_label_cell), main tr:has(> .form_label_cell) > td,
+    .footer table, .footer tbody, .footer tr, .footer td {
+        display: block;
+        width: 100% !important;
+        box-sizing: border-box;
+        white-space: normal !important;
+        text-align: left !important;
+        padding-inline: 0 !important;
+    }
+    .stack-layout > tbody > tr > td + td,
+    .header > table > tbody > tr > td + td { margin-top: 8px; }
+    .stack-layout > tbody > tr > td:first-child:has(> img),
+    .footer td { text-align: center !important; }
+    .tile-context { overflow: auto; }
+    .stack-layout .tile-context td { padding: 0; line-height: 1.2; }
+    .tile-context img { max-width: none; }
+    .input_text, .input_select, .input_submit {
+        font-size: 1rem;
+        min-height: 42px;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .content .input_text, .content textarea { width: 100% !important; }
+    .content form, .content form input, .content form textarea { min-width: 0; }
+    .content form input[type="file"] { display: block; }
+    .content .form_input_cell { min-width: 0; }
+    .content .form_label_cell:not(:empty) { color: #d7eaf3; font-weight: bold; padding-top: 9px; }
+    .quilt-dates { font-size: 0.87rem; color: #c5cfd4; }
+    .quilt-rules, .quilt-rules tbody { display: block; }
+    .quilt-rules tr { display: grid; grid-template-columns: 42% 1fr; }
+    .quilt-rules td {
+        width: auto !important;
+        white-space: normal !important;
+        padding: 5px 0;
+        font-size: 0.88rem;
+    }
+    .quilt-rules td:nth-child(odd) { color: #b6c4cb; text-align: left !important; }
+    .quilt-rules + br, .quilt-dates + br + br { display: none; }
+    .compact-toggle:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 7px 12px;
+        color: #bceeff;
+        font: 600 0.875rem Verdana, sans-serif;
+        background: #20272b;
+        border: 1px solid #618593;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .compact-toggle[aria-expanded="false"]::after { content: "+"; }
+    .compact-toggle[aria-expanded="true"]::after { content: "\2212"; }
+    main .compact-toggle[aria-expanded] { width: 100%; margin: 4px 0 8px; }
+    .quilt-rules.compact-closed, #account-panel.compact-closed { display: none; }
+    .quilt-tools:not([hidden]) {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 9px 0;
+    }
+    .quilt_tiles { overscroll-behavior-inline: contain; }
+    .top .account-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        justify-content: center;
+        font-size: 0;
+        padding: 6px !important;
+    }
+    .account-links > :is(b, a, form) { font-size: 0.85rem; white-space: nowrap; }
+    .guest .account-links b { display: none; }
+    .top.signed-in #account-panel:not(.compact-closed) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px;
+    }
+    .top.signed-in #account-panel > span {
+        padding: 10px 2px !important;
+        font-size: 0.8rem;
+        white-space: normal;
+        border: 1px solid #364248;
+        border-radius: 4px;
+    }
+    .top.guest #account-panel form {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        text-align: left;
+        align-items: center;
+        max-width: 420px;
+        gap: 7px;
+        margin: 5px auto !important;
+    }
+    .top.guest #account-panel input { width: 100% !important; }
+    .top.guest #account-panel .input_submit { grid-column: 2; }
+    .footer td { padding: 4px !important; }
+    .thumbnail-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(130px,100%), 1fr));
+        gap: 6px;
+    }
+    .thumbnail-list > :is(.image, .image_hover) { margin: 0; min-width: 0; float: none; }
+    .thumbnail-list table { width: 100% !important; height: auto !important; table-layout: fixed; }
+    .thumbnail-list td { font-size: 0.85rem; }
+    .thumbnail-list img { display: inline-block; }
+    .forum-summary, .forum-summary tbody { display: block; }
+    .forum-summary tr { display: grid; grid-template-columns: auto 1fr auto; }
+    .forum-summary td { width: auto !important; font-size: 0.87rem; }
+    .forum-summary td:first-child { grid-column: 1 / -1; margin-bottom: 6px; font-size: 1rem; }
+}
+@media (max-width: 660px) {
+    .main_navigation { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 5px; }
+    .main_navigation li { grid-column: span 4; }
+    .signed-in .main_navigation li { grid-column: span 3; }
+    .top .main_navigation li:nth-child(-n+2) { grid-column: span 6; }
+    .main_navigation li a, .main_navigation li a:visited {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 42px;
+        padding: 2px;
+        font-size: clamp(0.72rem, 3.45vw, 0.9rem);
+        box-sizing: border-box;
+    }
+    .logo img { width: 150px !important; }
+    .header select { padding-right: 26px; }
+    .header a, .header a:visited { padding: 4px; }
+    .account-links > :is(b, a, form) { font-size: clamp(0.72rem, 3.35vw, 0.88rem); }
+    .top .compact-toggle { font-size: 0.82rem; padding-inline: 9px; }
+}
+
+/* Gallery pages use the existing quilt artwork and the colors of the site logo. */
+.quilt-gallery {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+.gallery-intro {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 22px 26px;
+    border: 1px solid #49636b;
+    border-radius: 8px;
+    background: #1c3037;
+}
+.gallery-intro h2, .gallery-heading h1, .quilt-overview h2 { margin: 0; line-height: 1.22; }
+.gallery-intro h2 { font-size: clamp(1.2rem, 2vw, 1.75rem); color: #f2fbff; }
+.gallery-intro p { margin: 7px 0 0; color: #c7dce3; font-size: 0.96rem; line-height: 1.5; }
+.quilt-motif {
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr 1fr;
+    width: 58px;
+    height: 58px;
+    border: 3px solid #e8faff;
+    border-radius: 6px;
+    overflow: hidden;
+    transform: rotate(-6deg);
+}
+.quilt-motif i { background: linear-gradient(45deg, #ff806b 50%, #ffcf65 50%); }
+.quilt-motif i:nth-child(2) { background: linear-gradient(135deg, #c6fc75 50%, #60dcb7 50%); }
+.quilt-motif i:nth-child(3) { background: linear-gradient(-45deg, #c079ff 50%, #ff83c6 50%); }
+.quilt-motif i:last-child { background: linear-gradient(-135deg, #63e7fb 50%, #4780de 50%); }
+.quilt-gallery a { color: #a6eaff; text-underline-offset: 3px; }
+.quilt-gallery a:hover { color: #ffce8a; }
+.quilt-gallery .browse-quilts {
+    margin-left: auto;
+    display: inline-flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 17px;
+    font-weight: bold;
+    font-size: 0.94rem;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #162425;
+    background: #c7ff70;
+}
+.browse-quilts span { font-size: 1.35em; }
+.quilt-gallery .browse-quilts:hover { background: #ddffa8; }
+.gallery-heading, .gallery-pages, .quilt-meta, .quilt-progress > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.gallery-heading { margin: 6px 0 16px; gap: 16px; }
+.gallery-intro + .gallery-heading { margin-top: 24px; }
+.gallery-heading h1 { font-size: 1.35rem; color: #eef6f8; }
+.gallery-pages { margin-left: auto; font-size: 0.93rem; gap: 6px; }
+.quilt-gallery > .gallery-pages { justify-content: center; margin-top: 18px; }
+.gallery-pages :is(a,b) {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 5px;
+    background: #20272b;
+    text-decoration: none;
+}
+.gallery-pages b { color: #0e272b; background: #8de2f7; }
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 16px;
+    align-items: start;
+}
+.quilt-card {
+    display: grid;
+    grid-template-columns: minmax(0, 48%) minmax(0, 1fr);
+    background: #242b2f;
+    color: #d2e0e5;
+    border: 1px solid #46525a;
+    border-radius: 9px;
+    padding: 14px;
+    column-gap: clamp(14px, 1.65vw, 26px);
+}
+.quilt-preview {
+    display: grid;
+    place-items: center;
+    background: #181e22;
+    border-radius: 5px;
+    min-height: 190px;
+}
+.quilt-preview img {
+    width: 100%;
+    max-height: 278px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+.quilt-preview:hover img { filter: brightness(1.09); }
+.quilt-overview { display: flex; flex-direction: column; padding-block: 6px; }
+.quilt-meta { font-size: 0.84rem; color: #d2e0e5; }
+.quilt-meta span {
+    font-size: 0.79rem;
+    font-weight: bold;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #314751;
+    color: #b1eeff;
+}
+.quilt-overview h2 { margin: 14px 0 8px; font-size: clamp(1.07rem, 1.55vw, 1.36rem); }
+.quilt-overview h2 a { color: #f3f7f8; text-decoration: none; }
+.quilt-overview h2 a:hover { text-decoration: underline; }
+.quilt-size, .quilt-progress small { color: #b9c8d0; font-size: 0.88rem; }
+.quilt-progress { margin-top: auto; padding-top: 19px; font-size: 0.9rem; }
+.quilt-progress > div { justify-content: space-between; gap: 4px; }
+.quilt-progress strong { color: #c7ff70; }
+.quilt-progress progress {
+    display: block;
+    width: 100%;
+    height: 8px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 5px;
+    background: #46525a;
+    overflow: hidden;
+    accent-color: #a5e668;
+}
+.quilt-progress progress::-webkit-progress-bar { background: #46525a; }
+.quilt-progress progress::-webkit-progress-value { background: #a5e668; }
+.quilt-progress progress::-moz-progress-bar { background: #a5e668; }
+.quilt-progress small { display: block; margin-top: 8px; }
+.quilt-details { grid-column: 1 / -1; margin-top: 14px; border-top: 1px solid #414b51; }
+.quilt-details summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 0.9rem;
+    color: #9be9ff;
+    cursor: pointer;
+    padding: 13px 4px;
+    margin-bottom: -10px;
+}
+.quilt-details summary::-webkit-details-marker { display: none; }
+.quilt-details summary::after { content: "+"; font-size: 1.2rem; }
+.quilt-details[open] summary::after { content: "\2212"; }
+.quilt-details[open] summary { margin-bottom: 0; }
+.quilt-details summary:hover { color: #ffce8a; }
+.quilt-details .quilt-rules, .quilt-details .quilt-rules tbody { display: block; }
+.quilt-details .quilt-rules tr { display: grid; grid-template-columns: 42% 1fr; }
+.quilt-details .quilt-rules td {
+    font-size: 0.88rem;
+    width: auto !important;
+    text-align: left !important;
+    padding: 5px 3px;
+    border-top: 1px solid #374348;
+    white-space: normal !important;
+}
+.quilt-details .quilt-rules td:nth-child(odd), .quilt-details p { color: #b5c6ce; }
+.quilt-details p { font-size: 0.84rem; line-height: 1.5; margin-bottom: 0; }
+.quilt-gallery :is(a,summary):focus-visible, .content .member-entry:focus-visible {
+    outline: 3px solid #ffcf65;
+    outline-offset: 3px;
+}
+
+/* Reserve the same portrait area with or without a member photo. */
+.member-directory {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+    gap: 12px;
+    padding: 12px 4px;
+}
+.content .member-entry, .content .member-entry:visited {
+    display: flex;
+    gap: 9px;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    background: #242b2f;
+    border: 1px solid #404f56;
+    border-radius: 8px;
+    text-decoration: none;
+    text-shadow: none;
+    font-size: 0.91rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.content .member-entry:hover { border-color: #8bdff8; }
+.member-portrait {
+    display: inline-grid;
+    vertical-align: middle;
+    max-width: 100%;
+    height: auto;
+    border-radius: 5px;
+    object-fit: cover;
+}
+.member-entry .member-portrait { width: 100% !important; aspect-ratio: 4 / 3; }
+.monogram {
+    place-items: center;
+    color: #bef1ff;
+    background-color: #234a5d;
+    font-weight: bold;
+    line-height: 1;
+    text-decoration: none;
+    text-shadow: none;
+    background-image: linear-gradient(135deg, #ffffff1c 0 14%, transparent 14% 86%, #0000001c 86%);
+}
+.monogram.tone-1 { color: #ffe4ae; background-color: #61411f; }
+.monogram.tone-2 { color: #c5f7dd; background-color: #215044; }
+.monogram.tone-3 { color: #ffdae5; background-color: #673247; }
+.monogram.tone-4 { color: #e8ddff; background-color: #483663; }
+.monogram.tone-5 { color: #ebf8be; background-color: #445326; }
+.tile-label {
+    margin: 0 0 10px;
+    color: #d5f5ff;
+    font-size: 1.04rem;
+    text-align: left;
+}
+.tile-context table { margin-inline: 0 auto; }
+.tile-context td { line-height: 1.2; padding: 0; }
+@media (max-width: 1020px) {
+    .gallery-grid { grid-template-columns: minmax(0,1fr); }
+    .quilt-card { grid-template-columns: minmax(0, 300px) minmax(0,1fr); }
+    .gallery-intro { gap: 14px; padding: 18px; }
+    .quilt-motif { display: none; }
+}
+@media (max-width: 720px) {
+    .quilt-gallery { padding: 4px; }
+    .gallery-intro { display: block; padding: 16px; }
+    .quilt-gallery .browse-quilts { margin-top: 14px; width: 100%; box-sizing: border-box; }
+    .gallery-heading { gap: 8px; }
+    .gallery-heading h1 { font-size: 1.05rem; }
+    .gallery-pages { font-size: 0.82rem; }
+    .quilt-card { grid-template-columns: minmax(0, 44%) minmax(0,1fr); padding: 12px; }
+    .member-directory { grid-template-columns: repeat(auto-fill,minmax(120px,1fr)); gap: 8px; }
+    .stack-layout .tile-label { text-align: center; }
+}
+@media (max-width: 545px) {
+    .quilt-card { grid-template-columns: minmax(0,1fr); }
+    .quilt-preview { min-height: 0; }
+    .quilt-overview { padding: 13px 2px 0; }
+    .quilt-overview h2 { font-size: 1.1rem; margin-block: 9px 4px; }
+    .quilt-progress { padding-top: 12px; }
+    .gallery-pages { margin-left: 0; }
+    .gallery-heading { justify-content: space-between; }
+}

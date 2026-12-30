@@ -394,7 +394,8 @@ CREATE TABLE IF NOT EXISTS `images` (
   `commented_on` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
   `views` int UNSIGNED NOT NULL DEFAULT '0',
   `views_ip` int UNSIGNED NOT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `gallery_recent` (`posted_on`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -488,7 +489,9 @@ CREATE TABLE IF NOT EXISTS `images_hashes` (
   `original_hash` char(40) NOT NULL,
   `original_size` int UNSIGNED NOT NULL,
   PRIMARY KEY (`image_id`),
-  UNIQUE KEY `hash` (`full_hash`,`full_size`)
+  UNIQUE KEY `hash` (`full_hash`,`full_size`),
+  KEY `upload_thumb` (`thumb_hash`,`thumb_size`),
+  KEY `upload_original` (`original_hash`,`original_size`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -578,12 +581,6 @@ CREATE TABLE IF NOT EXISTS `members_extras` (
   `longitude` double NOT NULL,
   `profile` mediumtext NOT NULL,
   `website` char(255) NOT NULL,
-  `aim` char(50) NOT NULL,
-  `icq` int UNSIGNED NOT NULL,
-  `msn` char(50) NOT NULL,
-  `gtalk` char(50) NOT NULL,
-  `yahoo` char(50) NOT NULL,
-  `privacy` tinyint UNSIGNED NOT NULL,
   `notification` tinyint UNSIGNED NOT NULL,
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -656,7 +653,8 @@ CREATE TABLE IF NOT EXISTS `messages` (
   KEY `recipiant_id` (`recipiant_id`,`id`),
   KEY `sender_id` (`sender_id`,`id`),
   KEY `sender_id_2` (`sender_id`,`recipiant_id`,`id`),
-  KEY `recipiant_id_2` (`recipiant_id`,`sender_id`,`id`)
+  KEY `recipiant_id_2` (`recipiant_id`,`sender_id`,`id`),
+  KEY `inbox_unread` (`recipiant_id`,`viewed`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -685,7 +683,8 @@ CREATE TABLE IF NOT EXISTS `messages_index` (
   `last_sent` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
   `message_id_received` int UNSIGNED NOT NULL,
   `message_id_sent` int UNSIGNED NOT NULL,
-  PRIMARY KEY (`receiver_id`,`last_received`,`last_sent`,`sender_id`)
+  PRIMARY KEY (`receiver_id`,`last_received`,`last_sent`,`sender_id`),
+  KEY `inbox_pair` (`receiver_id`,`sender_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -764,7 +763,8 @@ CREATE TABLE IF NOT EXISTS `quilts` (
   `data_full_jpg` mediumblob NOT NULL,
   `data_full_png` mediumblob NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `modified_on` (`modified_on`)
+  KEY `modified_on` (`modified_on`),
+  KEY `quilts_by_status` (`finished`,`modified_on`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -876,7 +876,8 @@ CREATE TABLE IF NOT EXISTS `tiles` (
   `cache_display` int UNSIGNED NOT NULL,
   `data_tile` mediumblob NOT NULL,
   PRIMARY KEY (`tile_id`),
-  KEY `quilt_id` (`quilt_id`,`deleted`,`matrix_x`,`matrix_y`)
+  KEY `quilt_id` (`quilt_id`,`deleted`,`matrix_x`,`matrix_y`),
+  KEY `tiles_by_artist` (`user_id`,`deleted`,`tile_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -912,7 +913,8 @@ CREATE TABLE IF NOT EXISTS `tiles_pending` (
   `due_date` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
   `borders` char(36) NOT NULL,
   PRIMARY KEY (`quilt_id`,`matrix_x`,`matrix_y`),
-  KEY `user_id` (`user_id`,`due_date`)
+  KEY `user_id` (`user_id`,`due_date`),
+  KEY `pending_expiry` (`due_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------

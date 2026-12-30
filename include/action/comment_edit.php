@@ -24,7 +24,7 @@
         if ($linkExists)
         {
             (new \Databases\Comments($_table))->deleteCommentByUser($_id, $_link, $GLOBALS['auth']['id']);
-            (new \Databases\Comments($_table))->addComment($_link, $GLOBALS['auth']['id'], substr($_comment, 0, 1024));
+            (new \Databases\Comments($_table))->addComment($_link, $GLOBALS['auth']['id'], mb_substr($_comment, 0, 1024, 'UTF-8'));
         }
         else
         {

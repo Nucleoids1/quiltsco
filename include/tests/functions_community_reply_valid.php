@@ -13,4 +13,7 @@ assertSameValue('Your reply must have a body', communityReplyValid(''), 'Reply r
 assertSameValue('Your reply cannot be more than 10 characters long', communityReplyValid('abcdefghijk'), 'Reply max length enforced.');
 assertSameValue(null, communityReplyValid('abc'), 'Valid reply body returns null.');
 
+assertSameValue(null, communityReplyValid(str_repeat('字', 8) . "\r\n🌸"), 'A line break and final emoji each count once.');
+assertTrue(communityReplyValid(str_repeat('字', 9) . "\r\n🌸") !== null, 'Reject a post one character beyond the limit.');
+
 finishTest('functions_community_reply_valid.php');

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/encoded_image.php';
 require_once('../include/functions/filename_extension.php');
 require_once('../include/functions/image_directory.php');
 
@@ -36,17 +37,12 @@ function processUploads()
     $allowMimes = array('image/jpeg', 'image/gif', 'image/png');
     if ($getimagesize = @getimagesize($_picture['tmp_name'])) {
         if (in_array($getimagesize['mime'], $allowMimes)) {
+            if ($getimagesize[0] < THUMB_WIDTH || $getimagesize[1] < THUMB_HEIGHT) {
+                return array(0, 0, 'Image Too Small - Filename: ' . $_picture['name']);
+            }
             $hash = sha1_file($_picture['tmp_name']);
             $size = filesize($_picture['tmp_name']);
-            $dupe = (new \Databases\ImagesHashes())->findByFullHashAndSize($hash, $size);
-            if ($dupe) {
-                return array(0, $dupe['image_id'], 'Duplicate Image - Filename: ' . $_picture['name']);
-            }
-            $dupe = (new \Databases\ImagesHashes())->findByThumbHashAndSize($hash, $size);
-            if ($dupe) {
-                return array(0, $dupe['image_id'], 'Duplicate Image - Filename: ' . $_picture['name']);
-            }
-            $dupe = (new \Databases\ImagesHashes())->findByOriginalHashAndSize($hash, $size);
+            $dupe = (new \Databases\ImagesHashes())->findDuplicate($hash, $size);
             if ($dupe) {
                 return array(0, $dupe['image_id'], 'Duplicate Image - Filename: ' . $_picture['name']);
             }
@@ -58,25 +54,22 @@ function processUploads()
                 $handle = @imagecreatefromgif($_picture['tmp_name']);
             }
             if (isset($handle) && $handle) {
-                if ($getimagesize[0] >= THUMB_WIDTH && $getimagesize[1] >= THUMB_HEIGHT) {
-                    $pictureId = (new \Databases\Images())->createForUser($GLOBALS['auth']['id'], date('Y-m-d H:i:s', server('REQUEST_TIME')));
-                    (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createTable();
-                    (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createRecord((int) $pictureId);
-                    (new \Databases\ImagesHashes())->createRecord($pictureId, $hash, $size, $hash, $size);
-                    $shrinkSize = shrinkImage($handle, $_picture['tmp_name'], $getimagesize['mime'], IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT, $pictureId);
-                    $thumbSize = thumbImage($handle, $getimagesize['mime'], THUMB_WIDTH, THUMB_HEIGHT, $pictureId);
-                    list($shrinkWidth, $shrinkHeight) = $shrinkSize;
-                    list($thumbWidth, $thumbHeight) = $thumbSize;
-                    if ($shrinkWidth && $shrinkHeight && $thumbWidth && $thumbHeight) {
-                        (new \Databases\Images())->updateImageDimensions($pictureId, $shrinkWidth, $shrinkHeight, $getimagesize['mime']);
-                        return array($pictureId, 0, 'Image Accepted - Filename: ' . $_picture['name']);
-                    }
-                    (new \Databases\Images())->deleteById($pictureId);
-                    (new \Databases\ImagesBinaries(binariesPath($pictureId)))->deleteImageData($pictureId);
-                    (new \Databases\ImagesHashes())->deleteImageHash($pictureId);
-                    return array(0, 0, 'Corrupt Image - Filename: ' . $_picture['name']);
+                $pictureId = (new \Databases\Images())->createForUser($GLOBALS['auth']['id'], date('Y-m-d H:i:s', server('REQUEST_TIME')));
+                (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createTable();
+                (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createRecord((int) $pictureId);
+                (new \Databases\ImagesHashes())->createRecord($pictureId, $hash, $size, $hash, $size);
+                $shrinkSize = shrinkImage($handle, $_picture['tmp_name'], $getimagesize['mime'], IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT, $pictureId);
+                $thumbSize = thumbImage($handle, $getimagesize['mime'], THUMB_WIDTH, THUMB_HEIGHT, $pictureId);
+                list($shrinkWidth, $shrinkHeight) = $shrinkSize;
+                list($thumbWidth, $thumbHeight) = $thumbSize;
+                if ($shrinkWidth && $shrinkHeight && $thumbWidth && $thumbHeight) {
+                    (new \Databases\Images())->updateImageDimensions($pictureId, $shrinkWidth, $shrinkHeight, $getimagesize['mime']);
+                    return array($pictureId, 0, 'Image Accepted - Filename: ' . $_picture['name']);
                 }
-                return array(0, 0, 'Image Too Small - Filename: ' . $_picture['name']);
+                (new \Databases\Images())->deleteById($pictureId);
+                (new \Databases\ImagesBinaries(binariesPath($pictureId)))->deleteImageData($pictureId);
+                (new \Databases\ImagesHashes())->deleteImageHash($pictureId);
+                return array(0, 0, 'Corrupt Image - Filename: ' . $_picture['name']);
             }
             return array(0, 0, 'Can Not Create Handle - Filename: ' . $_picture['name']);
         }
@@ -103,7 +96,7 @@ function processUploads()
                         file_put_contents($tempPath, $imString);
                         if ($getimagesize = @getimagesize($tempPath)) {
                             if (in_array($getimagesize['mime'], $allowMimes)) {
-                                list($new, $dupe, $notice) = processFile($tempPath);
+                                list($new, $dupe, $notice) = processFile($tempPath, $getimagesize);
                                 process_image($new, $dupe);
                                 $fullNotice .= $notice . '<br />';
                             } else {
@@ -127,23 +120,19 @@ function processUploads()
     return array(0, 0, 'Corrupt Image - Filename: ' . $_picture['name']);
 }
 
-function processFile($file)
+function processFile($file, ?array $getimagesize = null)
 {
-    if ($getimagesize = @getimagesize($file)) {
+    $getimagesize ??= @getimagesize($file);
+    if ($getimagesize) {
         if ($getimagesize['mime'] != 'image/jpeg' && $getimagesize['mime'] != 'image/png' && $getimagesize['mime'] != 'image/gif') {
             return array(0, 0, 'Invalid File Type - Mime: ' . $getimagesize['mime'] . ')');
         }
+        if ($getimagesize[0] < THUMB_WIDTH || $getimagesize[1] < THUMB_HEIGHT) {
+            return array(0, 0, 'Image Too Small - Filename: ' . basename($file));
+        }
         $hash = sha1_file($file);
         $size = filesize($file);
-        $dupe = (new \Databases\ImagesHashes())->findByFullHashAndSize($hash, $size);
-        if ($dupe) {
-            return array(0, $dupe['image_id'], 'Duplicate Image - Filename: ' . basename($file));
-        }
-        $dupe = (new \Databases\ImagesHashes())->findByThumbHashAndSize($hash, $size);
-        if ($dupe) {
-            return array(0, $dupe['image_id'], 'Duplicate Image - Filename: ' . basename($file));
-        }
-        $dupe = (new \Databases\ImagesHashes())->findByOriginalHashAndSize($hash, $size);
+        $dupe = (new \Databases\ImagesHashes())->findDuplicate($hash, $size);
         if ($dupe) {
             return array(0, $dupe['image_id'], 'Duplicate Image - Filename: ' . basename($file));
         }
@@ -155,25 +144,22 @@ function processFile($file)
             $handle = @imagecreatefromgif($file);
         }
         if (isset($handle) && $handle) {
-            if ($getimagesize[0] >= THUMB_WIDTH && $getimagesize[1] >= THUMB_HEIGHT) {
-                $pictureId = (new \Databases\Images())->createForUser($GLOBALS['auth']['id'], date('Y-m-d H:i:s'));
-                (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createTable();
-                (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createRecord((int) $pictureId);
-                (new \Databases\ImagesHashes())->createRecord($pictureId, $hash, $size, $hash, $size);
-                $shrinkSize = shrinkImage($handle, $file, $getimagesize['mime'], IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT, $pictureId);
-                $thumbSize = thumbImage($handle, $getimagesize['mime'], THUMB_WIDTH, THUMB_HEIGHT, $pictureId);
-                list($shrinkWidth, $shrinkHeight) = $shrinkSize;
-                list($thumbWidth, $thumbHeight) = $thumbSize;
-                if ($shrinkWidth && $shrinkHeight && $thumbWidth && $thumbHeight) {
-                    (new \Databases\Images())->updateImageDimensions($pictureId, $shrinkWidth, $shrinkHeight, $getimagesize['mime']);
-                    return array($pictureId, 0, 'Image Accepted (' . basename($file) . ')');
-                }
-                (new \Databases\Images())->deleteById($pictureId);
-                (new \Databases\ImagesBinaries(binariesPath($pictureId)))->deleteImageData($pictureId);
-                (new \Databases\ImagesHashes())->deleteImageHash($pictureId);
-                return array(0, 0, 'Corrupt Image - Filename: ' . basename($file));
+            $pictureId = (new \Databases\Images())->createForUser($GLOBALS['auth']['id'], date('Y-m-d H:i:s'));
+            (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createTable();
+            (new \Databases\ImagesBinaries(binariesPath($pictureId)))->createRecord((int) $pictureId);
+            (new \Databases\ImagesHashes())->createRecord($pictureId, $hash, $size, $hash, $size);
+            $shrinkSize = shrinkImage($handle, $file, $getimagesize['mime'], IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT, $pictureId);
+            $thumbSize = thumbImage($handle, $getimagesize['mime'], THUMB_WIDTH, THUMB_HEIGHT, $pictureId);
+            list($shrinkWidth, $shrinkHeight) = $shrinkSize;
+            list($thumbWidth, $thumbHeight) = $thumbSize;
+            if ($shrinkWidth && $shrinkHeight && $thumbWidth && $thumbHeight) {
+                (new \Databases\Images())->updateImageDimensions($pictureId, $shrinkWidth, $shrinkHeight, $getimagesize['mime']);
+                return array($pictureId, 0, 'Image Accepted (' . basename($file) . ')');
             }
-            return array(0, 0, 'Image Too Small - Filename: ' . basename($file));
+            (new \Databases\Images())->deleteById($pictureId);
+            (new \Databases\ImagesBinaries(binariesPath($pictureId)))->deleteImageData($pictureId);
+            (new \Databases\ImagesHashes())->deleteImageHash($pictureId);
+            return array(0, 0, 'Corrupt Image - Filename: ' . basename($file));
         }
         return array(0, 0, 'Corrupt Image - Filename: ' . basename($file));
     }
@@ -185,14 +171,10 @@ function shrinkImage($handle, $srcFile, $dstType, $dstWidth, $dstHeight, $pictur
     $srcWidth = imagesx($handle);
     $srcHeight = imagesy($handle);
     if ($srcWidth > $dstWidth || $srcHeight > $dstHeight || $force) {
-        if ($srcWidth > $dstWidth) {
-            $dstHeight = $srcHeight / ($srcWidth / $dstWidth);
-        } elseif ($srcWidth > $dstHeight) {
-            $dstWidth = $srcWidth  / ($srcHeight / $dstHeight);
-        } else {
-            $dstHeight = $srcHeight;
-            $dstWidth = $srcWidth;
-        }
+        // Both limits must hold, including portrait and very narrow images.
+        $scale = min(1, $dstWidth / $srcWidth, $dstHeight / $srcHeight);
+        $dstWidth = max(1, (int)round($srcWidth * $scale));
+        $dstHeight = max(1, (int)round($srcHeight * $scale));
         $newHandle = imagecreatetruecolor($dstWidth, $dstHeight);
         if (!$newHandle) {
             return array(0, 0);
@@ -200,22 +182,7 @@ function shrinkImage($handle, $srcFile, $dstType, $dstWidth, $dstHeight, $pictur
         if (!imagecopyresampled($newHandle, $handle, 0, 0, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight)) {
             return array(0, 0);
         }
-        $temp = makeCacheCode();
-        if ($dstType == 'image/jpeg') {
-            imagejpeg($newHandle, '../temp/' . $temp, 90);
-            $imgData = file_get_contents('../temp/' . $temp);
-            unlink('../temp/' . $temp);
-        } elseif ($dstType == 'image/png') {
-            imagepng($newHandle, '../temp/' . $temp);
-            $imgData = file_get_contents('../temp/' . $temp);
-            unlink('../temp/' . $temp);
-        } elseif ($dstType == 'image/gif') {
-            imagegif($newHandle, '../temp/' . $temp);
-            $imgData = file_get_contents('../temp/' . $temp);
-            unlink('../temp/' . $temp);
-        } else {
-            return array(0, 0);
-        }
+        $imgData = encodedImage($newHandle, $dstType);
         (new \Databases\ImagesBinaries(binariesPath($pictureId)))->updateFullImageData($pictureId, $imgData);
         (new \Databases\ImagesHashes())->updateFullHash($pictureId, sha1($imgData), strlen($imgData));
         return array($dstWidth, $dstHeight);
@@ -262,22 +229,7 @@ function thumbImage($handle, $dstType, $dstWidth, $dstHeight, $pictureId)
         if (!imagecopyresampled($newHandle, $handle, 0, 0, $xOffset, $yOffset, $dstWidth, $dstHeight, $cpyWidth, $cpyHeight)) {
             return array(0, 0);
         }
-        $temp = makeCacheCode();
-        if ($dstType == 'image/jpeg') {
-            imagejpeg($newHandle, '../temp/' . $temp, 90);
-            $imgData = file_get_contents('../temp/' . $temp);
-            unlink('../temp/' . $temp);
-        } elseif ($dstType == 'image/png') {
-            imagepng($newHandle, '../temp/' . $temp);
-            $imgData = file_get_contents('../temp/' . $temp);
-            unlink('../temp/' . $temp);
-        } elseif ($dstType == 'image/gif') {
-            imagegif($newHandle, '../temp/' . $temp);
-            $imgData = file_get_contents('../temp/' . $temp);
-            unlink('../temp/' . $temp);
-        } else {
-            return array(0, 0);
-        }
+        $imgData = encodedImage($newHandle, $dstType);
         (new \Databases\ImagesBinaries(binariesPath($pictureId)))->updateThumbImageData($pictureId, $imgData);
         (new \Databases\ImagesHashes())->updateThumbHash($pictureId, sha1($imgData), strlen($imgData));
         return array($dstWidth, $dstHeight);

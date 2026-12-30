@@ -22,4 +22,8 @@ assertSameValue('[<a href="' . $longUrl . '">link</a>]', wordWrapNew($longUrl), 
 $email = str_repeat('x', 45) . '@example.test';
 assertSameValue('[<a href="mailto:' . $email . '">email</a>]', wordWrapNew($email), 'Long email retains its recipient.');
 
+assertSameValue('あいう えお', wordWrapNew('あいうえお', 0, 3), 'Do not split a Japanese character.');
+assertSameValue('a🧵 b', wordWrapNew('a🧵b', 0, 2), 'A four-byte character is one display unit.');
+assertSameValue('x&amp; y', wordWrapNew('x&amp;y', 0, 2), 'Keep escaped punctuation together.');
+
 finishTest('functions_word_wrap_new.php');

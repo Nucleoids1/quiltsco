@@ -9,8 +9,15 @@
         protected string $primaryKey = 'tile_id';
         protected string $tableName = 'tiles';
 
-        public function selectGridByQuilt(int $quiltId): array
+        public function selectGridByQuilt(int $quiltId, bool $imageOnly = false): array
         {
+            if ($imageOnly) {
+                return $this->sqlRead(
+                    'SELECT matrix_x, matrix_y, tile_id, visibility, user_id, cache_display
+                     FROM tiles WHERE quilt_id = ? AND deleted = 0 ORDER BY tile_id',
+                    [$quiltId]
+                );
+            }
             return $this->sqlRead(
                 'SELECT t.matrix_x, t.matrix_y, t.user_id, t.tile_id, t.visibility, t.comment, t.seconds, t.cache_display, m.username
                  FROM tiles t LEFT JOIN members m ON m.id = t.user_id
@@ -184,6 +191,18 @@
             ]);
         }
 
+        public function findForImage(int $tileId): ?array
+        {
+            return $this->sqlReadRow(
+                'SELECT t.tile_id, t.quilt_id, t.matrix_x, t.matrix_y, t.visibility, t.data_tile,
+                        q.finished, q.show_all
+                 FROM tiles t JOIN quilts q ON q.id = t.quilt_id
+                 WHERE t.tile_id = ? AND t.deleted = 0
+                   AND t.matrix_x BETWEEN 1 AND q.quilt_width AND t.matrix_y BETWEEN 1 AND q.quilt_height',
+                [$tileId]
+            );
+        }
+
         public function findById(int $id): ?array
         {
             return $this->selectPrimaryKey($id);
@@ -195,7 +214,7 @@
                 'tile_id' => $tileId,
                 'visibility' => '-1',
                 'deleted' => 0,
-            ]);
+            ], '', ['fields' => 'quilt_id, user_id, comment']);
         }
 
         public function findByTileIdAndUserId(int $tileId, int $userId): ?array

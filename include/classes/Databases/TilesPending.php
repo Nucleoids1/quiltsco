@@ -8,8 +8,11 @@
         protected array $primaryKey = ['quilt_id', 'matrix_x', 'matrix_y'];
         protected string $tableName = 'tiles_pending';
 
-        public function selectGridByQuilt(int $quiltId): array
+        public function selectGridByQuilt(int $quiltId, bool $imageOnly = false): array
         {
+            if ($imageOnly) {
+                return $this->selectWhere(['quilt_id' => $quiltId], '', 0, ['fields' => 'matrix_x, matrix_y']);
+            }
             return $this->sqlRead(
                 'SELECT t.matrix_x, t.matrix_y, t.user_id, t.started_on, t.due_date, t.borders, m.username
                  FROM tiles_pending t LEFT JOIN members m ON m.id = t.user_id
@@ -18,13 +21,19 @@
             );
         }
 
-        public function findByQuiltAndMatrix(int $quiltId, int $x, int $y): ?array
+        public function selectNeighborhood(int $quiltId, array $xs, array $ys): array
         {
-            return $this->selectWhereRow([
-                'quilt_id' => $quiltId,
-                'matrix_x' => $x,
-                'matrix_y' => $y,
-            ]);
+            // Image requests skip checkout cleanup, so exclude expired neighbors here.
+            $rows = $this->sqlRead(
+                'SELECT matrix_x, matrix_y, user_id FROM tiles_pending
+                 WHERE quilt_id = ? AND matrix_x IN (?, ?, ?) AND matrix_y IN (?, ?, ?) AND due_date >= ?',
+                [$quiltId, ...$xs, ...$ys, date('Y-m-d H:i:s', server('REQUEST_TIME'))]
+            );
+            $cells = [];
+            foreach ($rows as $row) {
+                $cells[$row['matrix_x']][$row['matrix_y']] = $row;
+            }
+            return $cells;
         }
 
         public function countByQuilt(int $quiltId): int

@@ -49,7 +49,13 @@ namespace Databases {
     {
         public function countByQuilt(int $id): int { return 0; }
         public function countByQuiltAndUser(int $id, int $userId): int { return 0; }
-        public function findByQuiltAndMatrix(int $id, int $x, int $y): ?array { return null; }
+        public static int $loads = 0;
+        public static array $pending = [];
+        public function selectNeighborhood(int $id, array $xs, array $ys): array
+        {
+            self::$loads++;
+            return self::$pending;
+        }
     }
 
     class QuiltsPermissions
@@ -87,6 +93,10 @@ namespace {
     Tiles::$tiles = [['matrix_y' => 3] + $second];
     assertSameValue('TC', tileGetSides(1, 2, 1), 'Bottom row supplies the top border.');
     assertSameValue(1, tileIsAvailable(1, 2, 1)[0], 'Wrapped adjacency allows checkout.');
+    assertSameValue(1, \Databases\TilesPending::$loads, 'Center and neighbor checks share a single lookup.');
+    \Databases\TilesPending::$pending = [2 => [3 => ['user_id' => 8]]];
+    assertSameValue(0, tileIsAvailable(1, 2, 1)[0], 'An active wrapped checkout blocks adjacency.');
+    assertSameValue(2, \Databases\TilesPending::$loads, 'A separate lookup sees changes to checkouts.');
     Quilts::$finished = true;
     assertSameValue([0, 0], array_slice(tileIsAvailable(1, 1, 1), 0, 2), 'A missing cell in a finished quilt is unavailable.');
     finishTest('functions_quilt_workflow.php');

@@ -159,7 +159,7 @@ function processPostLogin()
     die;
 }
 
-function loadAuthMember()
+function loadAuthMember(bool $recordActivity = true)
 {
     $loggedIn = 0;
 
@@ -177,11 +177,13 @@ function loadAuthMember()
             if ($ipValid && $uaValid) {
                 $membersRow = (new \Databases\Members())->findActiveById($membersOnlineRow['user_id']);
                 if ($membersRow) {
-                    $cutoff = date('Y-m-d H:i:s', time() - (30 * 60));
-                    if ($membersOnlineRow['laston'] < $cutoff) {
-                        updateMemberOnlineSession($membersOnlineRow['sha1'], $membersOnlineRow['sha2']);
-                    } else {
-                        (new \Databases\MembersOnline())->updateSessionActivityNow($membersOnlineRow['sha1'], $membersOnlineRow['sha2']);
+                    if ($recordActivity) {
+                        $cutoff = date('Y-m-d H:i:s', time() - (30 * 60));
+                        if ($membersOnlineRow['laston'] < $cutoff) {
+                            updateMemberOnlineSession($membersOnlineRow['sha1'], $membersOnlineRow['sha2']);
+                        } else {
+                            (new \Databases\MembersOnline())->updateSessionActivityNow($membersOnlineRow['sha1'], $membersOnlineRow['sha2']);
+                        }
                     }
                     $loggedIn = 1;
                 }
@@ -198,8 +200,10 @@ function loadAuthMember()
 
     if ($loggedIn === 0) {
         processPostLogin();
-        killCookie('sha1');
-        killCookie('sha2');
+        if ($sha1 || $sha2) {
+            killCookie('sha1');
+            killCookie('sha2');
+        }
         $membersRow = [
             'id' => 0,
             'email' => null,

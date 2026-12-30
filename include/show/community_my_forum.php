@@ -107,7 +107,7 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
                 }
                 if (($_type == 'new' && $newThread) || ($_type == 'my_new' && $newThread && $myReplyCount['num'])) {
                     if ($i == 0) {
-                        echo boxOutsideTop('<a href="?s=community">Communities</a> - <a href="?s=community&i=' . $communityRow['community_id'] . '">' . $communityRow['community_name'] . '</a> - ' . $communityForumsRow['forum_name_' . language()], '[ ' . ($_type == 'my_new' ? '<a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=new">New Threads</a>' : 'New Threads') . ' | ' . ($_type == 'new' ? '<a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=my_new">Participating New Threads</a>' : 'Participating New Threads') . ' | ' . makePostLink('?a=community_mark_forum&i=' . $communityForumsRow['forum_id'], 'Mark All As Viewed') . ' ]');
+                        echo boxOutsideTop('<a href="?s=community">Communities</a> - <a href="?s=community&i=' . $communityRow['community_id'] . '">' . safeHtml($communityRow['community_name']) . '</a> - ' . safeHtml($communityForumsRow['forum_name_' . language()]), '[ ' . ($_type == 'my_new' ? '<a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=new">New Threads</a>' : 'New Threads') . ' | ' . ($_type == 'new' ? '<a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=my_new">Participating New Threads</a>' : 'Participating New Threads') . ' | ' . makePostLink('?a=community_mark_forum&i=' . $communityForumsRow['forum_id'], 'Mark All As Viewed') . ' ]');
                     }
                     if ($i++) {
                         echo '<div style="padding: 5px 0px 0px 0px;"></div>';
@@ -158,7 +158,7 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
     }
 }
 if ($j == 0) {
-    echo boxOutsideTop('<a href="?s=community">Communities</a> - <a href="?s=community&i=' . $communityRow['community_id'] . '">' . $communityRow['community_name'] . '</a> - My Forums', '[ <a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=new">All New Messages</a> | <a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=my_new">Participating New Messages</a> ]');
+    echo boxOutsideTop('<a href="?s=community">Communities</a> - <a href="?s=community&i=' . $communityRow['community_id'] . '">' . safeHtml($communityRow['community_name']) . '</a> - My Forums', '[ <a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=new">All New Messages</a> | <a href="?s=community_my_forum&i=' . $communityRow['community_id'] . '&type=my_new">Participating New Messages</a> ]');
     echo boxInsideTop();
     echo 'There are no threads matching what you want to view...';
     echo boxInsideBottom();

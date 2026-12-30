@@ -32,14 +32,26 @@ spl_autoload_register(function ($class) {
 $dryRun = in_array('--dry-run', $argv, true);
 
 $membersExtras = new \Databases\MembersExtras();
-$rows = $membersExtras->selectWhere(['website !=' => ''], 'user_id ASC');
+
+function websiteRows(\Databases\MembersExtras $members): Generator
+{
+    $lastId = -1;
+    do {
+        $page = $members->selectWhere(['website !=' => '', 'user_id >' => $lastId], 'user_id ASC', 200,
+            ['fields' => 'user_id, website']);
+        foreach ($page as $row) {
+            $lastId = (int)$row['user_id'];
+            yield $row;
+        }
+    } while (count($page) === 200);
+}
 
 $checkedCount = 0;
 $removedCount = 0;
 $updatedCount = 0;
 $skippedCount = 0;
 
-foreach ($rows as $row) {
+foreach (websiteRows($membersExtras) as $row) {
     $checkedCount++;
     $rawWebsite = trim((string)$row['website']);
     $candidateWebsites = websiteCandidates($rawWebsite);
@@ -204,6 +216,7 @@ function urlStatusCodeGet(string $url): array
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_USERAGENT => 'quiltsco-url-cleaner/1.0',
         CURLOPT_RANGE => '0-0',
+        CURLOPT_WRITEFUNCTION => static fn($handle, string $chunk): int => strlen($chunk),
     ]);
 
     curl_exec($ch);
@@ -294,6 +307,7 @@ function urlStatusCodeGetInsecure(string $url, int $originalErrorCode, string $o
         CURLOPT_SSL_VERIFYHOST => 0,
         CURLOPT_USERAGENT => 'quiltsco-url-cleaner/1.0',
         CURLOPT_RANGE => '0-0',
+        CURLOPT_WRITEFUNCTION => static fn($handle, string $chunk): int => strlen($chunk),
     ]);
 
     curl_exec($ch);

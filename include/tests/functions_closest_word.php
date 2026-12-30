@@ -14,4 +14,7 @@ assertSameValue('A1 B2 C3...', closestWord('A1 B2 C3 D4', 8), 'Alphanumeric boun
 assertSameValue('word...', closestWord('word punctuation ???', 8), 'Nearest preceding word is used when cut lands in punctuation run.');
 assertSameValue('Two words...', closestWord('Two words here', 10), 'Mid-word limits trim to prior whole word.');
 
+assertSameValue('日本語 café...', closestWord('日本語 café next', 8), 'Unicode words keep their last letter.');
+assertSameValue('日本語の文', closestWord('日本語の文', 5), 'Valid text is measured in characters.');
+
 finishTest('functions_closest_word.php');

@@ -49,7 +49,7 @@ $pages = '<span class="pages">Page: ' . pages('?s=tiles_completed', $_page, $pag
                 }
                 echo '<div style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; margin: 4px 4px 0px 0px; padding: 4px; border: solid 2px black; float: left;">';
                 echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td>';
-                echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; border: solid 0px black;"></a><br />';
+                echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img loading="lazy" decoding="async" src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; border: solid 0px black;"></a><br />';
                 echo '</td></tr></table>';
                 echo '</div>';
             }

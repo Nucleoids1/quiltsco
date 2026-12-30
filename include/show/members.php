@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/member_portrait.php';
 require_once('../include/functions/pages.php');
 
 $GLOBALS['highlight'] = 'members';
@@ -41,20 +42,14 @@ $pages = '<span class="pages">Page: ' . pages('?s=members' . ($_display ? '&d=' 
         $membersRows = (new \Databases\Members())->selectPageByUsernamePrefix($_display, (($_page - 1) * 100), 100);
     }
     if ($membersRows) {
-        $thumbWidth = intval(THUMB_WIDTH / 1);
-        $thumbHeight = intval(THUMB_HEIGHT / 1);
-        echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td>';
+        echo '<div class="member-directory">';
         foreach ($membersRows as $membersRow) {
             $username = capitalize($membersRow['username']);
-            echo boxImageTop();
-            echo '<table style="width: ' . $thumbWidth . 'px; height: ' . $thumbHeight . 'px; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="text-align: center; vertical-align: top;">';
-            echo '<a href="?s=profile&u=' . $username . '"><img src="?g=thumb&i=' . $membersRow['main_image_id'] . '" alt="Profile photo of ' . safeAttr($username) . '" style="width: ' . $thumbWidth . 'px; height: ' . $thumbHeight . 'px; border: solid 0px black;"></a><br />';
-            echo '<div style="padding: 5px 0px 0px 0px;"></div>';
-            echo $username;
-            echo '</td></tr></table>';
-            echo boxImageBottom();
+            echo '<a class="member-entry" href="' . safeUrl('?s=profile&u=' . rawurlencode($username)) . '">'
+                . memberPortrait($username, $membersRow['main_image_id'])
+                . '<span class="member-name">' . safeHtml($username) . '</span></a>';
         }
-        echo '</td></tr></table>';
+        echo '</div>';
     } else {
         echo '<div style="padding: 5px 0px 0px 0px;"></div>No members to show...';
     }

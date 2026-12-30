@@ -36,7 +36,7 @@ include('../include/parts/header.php');
 
 echo '<h1 class="header">';
 echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
-echo '<td>' . makeLink('?s=' . ($quiltsRow['finished'] ? 'finished' : 'quilts'), 'Quilts') . ' - ' . makeLink('?s=quilt&i=' . $quiltsRow['id'], $quiltsRow['name']) . ' - View Tile</td>';
+echo '<td>' . makeLink('?s=' . ($quiltsRow['finished'] ? 'finished' : 'quilts'), 'Quilts') . ' - ' . makeLink('?s=quilt&i=' . $quiltsRow['id'], safeHtml($quiltsRow['name'])) . ' - View Tile</td>';
 echo '<td style="text-align: right;"><form name="tile_zoom" action="?s=tile&i=' . $_id . '" method="post" style="margin: 0px; display: inline;"><label for="tile_zoom_select">Tile Zoom:</label> <select class="input_select" name="tile_zoom" id="tile_zoom_select" onChange="document.tile_zoom.submit();">';
 echo '<option value="1.2"' . (cookie('tile_zoom') == 1.2 ? ' selected' : '') . '>120%</option>';
 echo '<option value="1.1"' . (cookie('tile_zoom') == 1.1 ? ' selected' : '') . '>110%</option>';
@@ -72,9 +72,10 @@ if (count($quiltsPermissionsRows) || $tilesRow['user_id'] == $GLOBALS['auth']['i
     echo '<div style="padding: 5px 0px 0px 0px;"></div>' . "\r\n";
 }
 
-echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
+echo '<table class="stack-layout" style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
 
 echo '<td style="width: 400px; vertical-align: top;">';
+echo '<h2 class="tile-label">Finished tile</h2>';
 echo '<img src="?g=tile&i=' . $_id . '" alt="Tile image preview" style="width: ' . $quiltsRow['tile_width'] . 'px; height: ' . $quiltsRow['tile_height'] . 'px;"><br />';
 echo '<div style="padding: 10px 0px 0px 0px;"></div>';
 if ($tilesRow['deleted']) {
@@ -98,14 +99,15 @@ echo 'By: ' . makeLink('?s=profile&u=' . $grid->username($tilesRow['user_id']), 
 echo 'Checked Out At: ' . niceDate($tilesRow['started_on']) . '<br />';
 echo 'Checked In At: ' . niceDate($tilesRow['posted_on']) . '<br />';
 echo '<div style="padding: 10px 0px 0px 0px;"></div>';
-echo 'Checkout Tile:<br /><br />';
-echo '<img src="?g=tile_sides&i=' . $tilesRow['quilt_id'] . '&x=' . $tilesRow['matrix_x'] . '&y=' . $tilesRow['matrix_y'] . '&borders=' . $tilesRow['borders'] . '" alt="Tile with border preview" style="width: ' . ($quiltsRow['tile_width'] + $quiltsRow['side_pixels'] * 2) . 'px; height: ' . ($quiltsRow['tile_height'] + $quiltsRow['side_pixels'] * 2) . 'px;">' . "\r\n";
+echo '<h2 class="tile-label">Original template</h2>';
+echo '<img src="?g=tile_sides&i=' . $tilesRow['quilt_id'] . '&x=' . $tilesRow['matrix_x'] . '&y=' . $tilesRow['matrix_y'] . '&borders=' . $tilesRow['borders'] . '" alt="Checkout template with the original neighboring edges" style="width: ' . ($quiltsRow['tile_width'] + $quiltsRow['side_pixels'] * 2) . 'px; height: ' . ($quiltsRow['tile_height'] + $quiltsRow['side_pixels'] * 2) . 'px;">' . "\r\n";
 echo '</td>';
 
 $tilezoom = cookie('tile_zoom', 1);
 
-echo '<td style="padding-left: 10px; text-align: right; vertical-align: top;">';
-echo '<table style="border-collapse: collapse; border-spacing: 0;" role="presentation">' . "\r\n";
+echo '<td class="tile-context" style="padding-left: 10px; text-align: right; vertical-align: top;">';
+echo '<h2 class="tile-label">Neighboring tiles</h2>';
+echo '<table style="border-collapse: collapse; border-spacing: 0;" role="presentation" aria-label="Tile in its quilt">' . "\r\n";
 echo '<tr>' . "\r\n";
 list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'] - 1, $tilesRow['matrix_y'] - 1, $tilezoom, 0, $grid);
 echo $output . "\r\n";

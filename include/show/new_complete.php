@@ -22,13 +22,6 @@ include('../include/parts/header.php');
 ?>
 
 <h1 class="header">Create An Account</h1>
-<?php
-if ($_notice) {
-    echo '<div class="content">';
-    echo '<span class="notice_error">' . $_notice . '</span>';
-    echo '</div>';
-}
-?>
 <div class="content">
     <form action="?a=new_complete" method="post" style="margin: 0px; display: inline;">
         <?php echo csrfField(); ?>
@@ -36,8 +29,8 @@ if ($_notice) {
         <table style="width: 100%;" role="presentation">
             <?php
             echo '<tr><td class="form_label_cell"><label for="new_complete_name">Username:</label></td><td class="form_input_cell"><input name="name" id="new_complete_name" class="input_text" style="width: 320px;"></td></tr>';
-            echo '<tr><td class="form_label_cell"><label for="new_complete_pass1">Password:</label></td><td class="form_input_cell"><input name="pass1" id="new_complete_pass1" class="input_text" style="width: 320px;"></td></tr>';
-            echo '<tr><td class="form_label_cell"><label for="new_complete_pass2">Retype Password:</label></td><td class="form_input_cell"><input name="pass2" id="new_complete_pass2" class="input_text" style="width: 320px;"></td></tr>';
+            echo '<tr><td class="form_label_cell"><label for="new_complete_pass1">Password:</label></td><td class="form_input_cell"><input type="password" autocomplete="new-password" name="pass1" id="new_complete_pass1" class="input_text" style="width: 320px;"></td></tr>';
+            echo '<tr><td class="form_label_cell"><label for="new_complete_pass2">Retype Password:</label></td><td class="form_input_cell"><input type="password" autocomplete="new-password" name="pass2" id="new_complete_pass2" class="input_text" style="width: 320px;"></td></tr>';
             echo '<tr><td class="form_label_cell"></td><td class="form_input_cell"><input type="submit" value="Create Account" class="input_submit"></td></tr>';
             ?>
         </table>

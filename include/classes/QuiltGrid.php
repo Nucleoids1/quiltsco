@@ -15,13 +15,16 @@ final class QuiltGrid
     private int $pendingCount;
     public bool $admin;
 
-    public function __construct(public readonly array $quilt, public readonly int $viewerId)
+    public function __construct(public readonly array $quilt, public readonly int $viewerId, public readonly bool $imageOnly = false)
     {
         $id = $quilt['id'];
-        $this->admin = (new \Databases\QuiltsPermissions())->hasActivePermissionByUserAndQuilt($viewerId, $id);
+        $this->admin = !$imageOnly && (new \Databases\QuiltsPermissions())->hasActivePermissionByUserAndQuilt($viewerId, $id);
         $artists = [];
-        foreach ((new \Databases\Tiles())->selectGridByQuilt($id) as $tile) {
+        foreach ((new \Databases\Tiles())->selectGridByQuilt($id, $imageOnly) as $tile) {
             $this->tiles[$tile['matrix_x']][$tile['matrix_y']] ??= $tile;
+            if ($imageOnly) {
+                continue;
+            }
             $user = $tile['user_id'];
             $this->usernames[$user] ??= isset($tile['username']) ? capitalize($tile['username']) : 'System';
             $this->artistCounts[$user] = ($this->artistCounts[$user] ?? 0) + 1;
@@ -33,10 +36,13 @@ final class QuiltGrid
         }
         $this->artists = count($artists);
 
-        $pending = (new \Databases\TilesPending())->selectGridByQuilt($id);
+        $pending = (new \Databases\TilesPending())->selectGridByQuilt($id, $imageOnly);
         $this->pendingCount = count($pending);
         foreach ($pending as $row) {
             $this->pending[$row['matrix_x']][$row['matrix_y']] = $row;
+            if ($imageOnly) {
+                continue;
+            }
             $user = $row['user_id'];
             $this->usernames[$user] ??= isset($row['username']) ? capitalize($row['username']) : 'System';
             if ($user == $viewerId) {

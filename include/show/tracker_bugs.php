@@ -51,7 +51,7 @@ if ($trackerBugsRows) {
         echo '<div class="' . ($z++ % 2 ? 'on' : 'off') . '">';
         echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
         echo '<td style="width: 50px;">' . $trackerBugsRow['id'] . '</td>';
-        echo '<td>' . makeLink('?s=tracker_bugs_info&i=' . $trackerBugsRow['id'], $trackerBugsRow['summary']) . '</td>';
+        echo '<td>' . makeLink('?s=tracker_bugs_info&i=' . $trackerBugsRow['id'], safeHtml($trackerBugsRow['summary'])) . '</td>';
         $trackerBugsCategoriesRow = $categories[$trackerBugsRow['category']] ?? null;
         if ($trackerBugsCategoriesRow) {
             echo '<td style="width: 125px;">' . $trackerBugsCategoriesRow['category_' . $trackerLanguageSuffix] . '</td>';

@@ -85,12 +85,34 @@ function getInt($name, int $default = 0, bool $allowNegative = false)
     return $_value;
 }
 
+// Only normalize human-readable form fields. Authentication, tokens, file
+// names, e-mail addresses and action parameters must keep their original bytes.
+function postedContent(string $text): string
+{
+    // A copied reference can itself be escaped, as in &amp;#12354;.
+    for ($pass = 0; $pass < 3 && str_contains($text, '&'); $pass++) {
+        $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($text === $decoded) break;
+        $text = $decoded;
+    }
+    return $text;
+}
+
 function post($name, mixed $default = '')
 {
     if (!isset($_POST[$name]) || is_array($_POST[$name])) {
         return $default;
     }
-    return $_POST[$name];
+    $value = $_POST[$name];
+    if (!is_string($value) || !str_contains($value, '&')) return $value;
+
+    return match ($name) {
+        'body', 'title', 'comment', 'description', 'picture_description', 'summary',
+        'reason', 'name', 'username', 'fullname' => postedContent($value),
+        // Unescape pasted query separators, leaving URL-encoded values alone.
+        'website' => preg_replace('~&(?:amp;|AMP;|#0*38;|#[xX]0*26;)+(?=[^&?#=\s]+=)~', '&', $value),
+        default => $value,
+    };
 }
 
 function postInt($name, int $default = 0, bool $allowNegative = false)
@@ -156,6 +178,10 @@ function getUsername($id, $status = 0, ?array $members = null)
 
 function capitalize($name)
 {
+    // Preserve artists' chosen internal capitals when displaying their usernames.
+    if (preg_match('/[a-z][A-Z]/', $name)) {
+        return $name;
+    }
     $name = strtolower($name);
     $name = ucwords($name);
     $name = join("'", array_map('ucwords', explode("'", $name)));

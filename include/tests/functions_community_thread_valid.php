@@ -16,4 +16,10 @@ assertSameValue('Your message must have a body', communityThreadValid('title', '
 assertSameValue('Your message cannot be more than 12 characters long', communityThreadValid('title', '1234567890123'), 'Thread body max length enforced.');
 assertSameValue(null, communityThreadValid('title', 'body'), 'Valid thread values return null.');
 
+assertSameValue(null, communityThreadValid('一二三四五六', str_repeat('🧵', 12)), 'Count Unicode characters, not bytes.');
+assertSameValue('Your subject cannot be more than 6 characters long', communityThreadValid('一二三四五六七', 'text'), 'Unicode title limit still applies.');
+
+assertSameValue(null, communityThreadValid(str_repeat('🎵', 6), str_repeat('字', 10) . "\r\n🌸"), 'A line break and final emoji each count once.');
+assertTrue(communityThreadValid(str_repeat('🎵', 6), str_repeat('字', 11) . "\r\n🌸") !== null, 'Reject a post one character beyond the limit.');
+
 finishTest('functions_community_thread_valid.php');

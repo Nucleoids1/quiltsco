@@ -2,6 +2,7 @@
     require_once __DIR__ . '/../include/functions/diagnostics.php';
     set_error_handler('myErrorHandler');
     if (PHP_SAPI !== 'cli') {
+        ini_set('default_charset', 'UTF-8');
         set_exception_handler('quiltscoExceptionHandler');
         header('Cache-Control: no-store, private');
     }
@@ -48,54 +49,6 @@
             }
         }
     });
-
-    $membersRow = loadAuthMember();
-
-    if (cookie('login_email'))
-    {
-        killCookie('login_email');
-        unset($_COOKIE['login_email']);
-    }
-    if (cookie('login_password'))
-    {
-        killCookie('login_password');
-        unset($_COOKIE['login_password']);
-    }
-
-    $membersRow = setPermissions($membersRow);
-
-    if ($membersRow['emulate'] && cookie('emulate'))
-    {
-        $members2Row = (new \Databases\Members())->selectWhereRow(['email' => cookie('emulate')]);
-        if ($members2Row)
-        {
-               $membersRow = setPermissions($members2Row);
-        }
-       }
-
-    $GLOBALS['auth'] = $membersRow;
-
-    $_notice = cookie('notice');
-    if (cookie('notice'))
-    {
-        killCookie('notice');
-    }
-
-    if ($GLOBALS['auth']['id'])
-    {
-        (new \Databases\MembersLaston())->replaceArray([
-            'user_id' => $GLOBALS['auth']['id'],
-        ]);
-    }
-
-    if ($GLOBALS['auth']['id'])
-    {
-        (new \Databases\StatsIps())->replaceArray([
-            'user_id' => $GLOBALS['auth']['id'],
-            'ip' => server('REMOTE_ADDR'),
-            'country' => ip2country(),
-        ]);
-    }
 
     $_loadFileName = '';
     if (get('a'))
@@ -148,6 +101,38 @@
         }
     }
 
+    // Use the resolved route so mixed query strings retain the normal action priority.
+    $imageRead = !$_POST && in_array(server('REQUEST_METHOD'), ['GET', 'HEAD'], true)
+        && in_array($_loadFileName, ['graphic/full', 'graphic/thumb', 'graphic/quilt_thumb',
+            'graphic/quilt_full', 'graphic/tile', 'graphic/tile_sides'], true)
+        && !($_loadFileName === 'graphic/quilt_full' && getInt('force'));
+    // Public images never use the viewer. Tile handlers resolve the viewer only
+    // when the requested image depends on the session or preview permissions.
+    $membersRow = $imageRead ? ['id' => 0] : loadRequestViewer(false);
+    $GLOBALS['auth'] = $membersRow;
+
+    $_notice = '';
+    if (!$imageRead) {
+        foreach (['login_email', 'login_password'] as $oldCookie) {
+            if (cookie($oldCookie)) {
+                killCookie($oldCookie);
+                unset($_COOKIE[$oldCookie]);
+            }
+        }
+        $_notice = cookie('notice');
+        if ($_notice) {
+            killCookie('notice');
+        }
+        if ($GLOBALS['auth']['id']) {
+            (new \Databases\MembersLaston())->replaceArray(['user_id' => $GLOBALS['auth']['id']]);
+            (new \Databases\StatsIps())->replaceArray([
+                'user_id' => $GLOBALS['auth']['id'],
+                'ip' => server('REMOTE_ADDR'),
+                'country' => ip2country(),
+            ]);
+        }
+    }
+
     $include = '';
     if ($_loadFileName && preg_match('/^[a-z0-9_\/-]+$/i', $_loadFileName) && strpos($_loadFileName, '..') === false)
     {
@@ -188,36 +173,43 @@
         csrfCheck();
     }
 
-    (new \Databases\TilesPending())->deleteExpired();
+    if (!$imageRead) {
+        (new \Databases\TilesPending())->deleteExpired();
+    }
 
     if ($include)
     {
         include($include);
     }
 
-
-       function setPermissions($user)
+    function loadRequestViewer(bool $imageRead): array
     {
-        $user['sysop'] = false;
-        $defaultPermsRows = (new \Databases\Permissions())->findAllDistinctPermissions();
-        foreach ($defaultPermsRows as $defaultPermRow)
-        {
-            $user[$defaultPermRow['permission']] = false;
+        $viewer = loadAuthMember(!$imageRead);
+        if ($imageRead && !cookie('emulate')) {
+            return $viewer;
         }
-        if ($user['id'])
-        {
-            $permissionsRows = (new \Databases\Permissions())->findByUserId($user['id']);
-            foreach ($permissionsRows as $permissionRow)
-            {
-                if ($permissionRow['ip'] == '' || $permissionRow['ip'] == server('REMOTE_ADDR'))
-                {
-                    $user[$permissionRow['permission']] = true;
-                    if ($user['sysop'] == false)
-                    {
-                        $user['sysop'] = true;
-                    }
-                }
+        $viewer = setPermissions($viewer);
+        if (!empty($viewer['emulate']) && cookie('emulate')) {
+            $emulated = (new \Databases\Members())->selectWhereRow(['email' => cookie('emulate')]);
+            if ($emulated) {
+                return setPermissions($emulated);
             }
         }
+        return $viewer;
+    }
+
+    function setPermissions($user)
+    {
+        $sysop = false;
+        $rows = (new \Databases\Permissions())->selectForViewer($user['id']);
+        foreach ($rows as $row) {
+            $granted = $user['id'] && $row['user_id'] !== null
+                && ($row['ip'] == '' || $row['ip'] == server('REMOTE_ADDR'));
+            $user[$row['permission']] = $granted;
+            if ($granted) {
+                $sysop = true;
+            }
+        }
+        $user['sysop'] = $sysop;
         return $user;
     }

@@ -39,27 +39,9 @@ function ip2locationDownload()
 
 function ip2locationLoad()
 {
-    echoFlush("Processing: ../data/ip2location/IP2LOCATION-LITE-DB1.CSV");
-    if (($fp = fopen('../data/ip2location/IP2LOCATION-LITE-DB1.CSV', 'r')) !== false) {
-        (new \DatabasesLocation\Ip2location())->createReplaceTableLikeMain();
-        (new \DatabasesLocation\Ip2location())->truncateReplaceTable();
-        $completedOld = '';
-        while (!feof($fp)) {
-            $completedNew = number_format((ftell($fp) / filesize('../data/ip2location/IP2LOCATION-LITE-DB1.CSV')) * 100, 1);
-            if ($completedOld != $completedNew) {
-                echoFlush("Completed: " . $completedNew . "%");
-                $completedOld = $completedNew;
-            }
-            $buf = fgets($fp);
-            if (!empty($buf)) {
-                $work = explode('","', trim($buf, " \t\n\r\0\x0B\""));
-                if (is_numeric($work[0])) {
-                    (new \DatabasesLocation\Ip2location())->insertReplaceRow($work);
-                }
-            }
-        }
-        (new \DatabasesLocation\Ip2location())->swapReplaceIntoMain();
-    }
+    $path = '../data/ip2location/IP2LOCATION-LITE-DB1.CSV';
+    echoFlush('Processing ' . $path);
+    (new \DatabasesLocation\Ip2location())->importCsv($path, 'echoFlush');
 }
 
 function ip2locationFullDownload()
@@ -70,27 +52,9 @@ function ip2locationFullDownload()
 
 function ip2locationFullLoad()
 {
-    echoFlush("Processing: ../data/ip2location/IP2LOCATION-LITE-DB11.CSV");
-    if (($fp = fopen('../data/ip2location/IP2LOCATION-LITE-DB11.CSV', 'r')) !== false) {
-        (new \DatabasesLocation\Ip2locationFull())->createReplaceTableLikeMain();
-        (new \DatabasesLocation\Ip2locationFull())->truncateReplaceTable();
-        $completedOld = '';
-        while (!feof($fp)) {
-            $completedNew = number_format((ftell($fp) / filesize('../data/ip2location/IP2LOCATION-LITE-DB11.CSV')) * 100, 1);
-            if ($completedOld != $completedNew) {
-                echoFlush("Completed: " . $completedNew . "%");
-                $completedOld = $completedNew;
-            }
-            $buf = fgets($fp);
-            if (!empty($buf)) {
-                $work = explode('","', trim($buf, " \t\n\r\0\x0B\""));
-                if (is_numeric($work[0])) {
-                    (new \DatabasesLocation\Ip2locationFull())->insertReplaceRow($work);
-                }
-            }
-        }
-        (new \DatabasesLocation\Ip2locationFull())->swapReplaceIntoMain();
-    }
+    $path = '../data/ip2location/IP2LOCATION-LITE-DB11.CSV';
+    echoFlush('Processing ' . $path);
+    (new \DatabasesLocation\Ip2locationFull())->importCsv($path, 'echoFlush');
 }
 
 function echoFlush($text)

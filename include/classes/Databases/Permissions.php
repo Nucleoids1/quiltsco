@@ -8,6 +8,16 @@
         protected array $primaryKey = ['user_id', 'permission'];
         protected string $tableName = 'permissions';
 
+        public function selectForViewer(int $userId): array
+        {
+            return $this->sqlRead(
+                'SELECT names.permission, p.user_id, p.ip
+                 FROM (SELECT DISTINCT permission FROM permissions) names
+                 LEFT JOIN permissions p ON p.permission = names.permission AND p.user_id = ?',
+                [$userId]
+            );
+        }
+
         public function findByUserAndPermission(int $userId, string $permission): ?array
         {
             return $this->selectWhereRow(['user_id' => $userId, 'permission' => $permission]);

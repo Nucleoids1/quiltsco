@@ -1,9 +1,13 @@
 <?php
 require_once __DIR__ . '/../classes/QuiltGrid.php';
 
-function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0, ?QuiltGrid $grid = null)
+function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0, ?QuiltGrid $grid = null, bool $render = true)
 {
     $viewerId = $GLOBALS['auth']['id'];
+    if ($grid && $grid->imageOnly) {
+        $noadmin = 1;
+        $render = false;
+    }
     if ($grid && ($grid->quilt['id'] != $id || $grid->viewerId != $viewerId)) {
         throw new InvalidArgumentException('Quilt or viewer does not match the loaded grid.');
     }
@@ -43,9 +47,15 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0, ?QuiltGrid $grid 
             $tileAt = $grid->tileAt(...);
             $pendingAt = $grid->pendingAt(...);
         } else {
-            $cells = (new \Databases\Tiles())->selectNeighborhood($id, [$xMinus, $x, $xPlus], [$yMinus, $y, $yPlus]);
+            $xs = [$xMinus, $x, $xPlus];
+            $ys = [$yMinus, $y, $yPlus];
+            $cells = (new \Databases\Tiles())->selectNeighborhood($id, $xs, $ys);
             $tileAt = static fn($x, $y) => $cells[$x][$y] ?? null;
-            $pendingAt = static fn($x, $y) => (new \Databases\TilesPending())->findByQuiltAndMatrix($id, $x, $y);
+            $pendingAt = static function ($x, $y) use ($id, $xs, $ys) {
+                static $pending = null;
+                $pending ??= (new \Databases\TilesPending())->selectNeighborhood($id, $xs, $ys);
+                return $pending[$x][$y] ?? null;
+            };
         }
         $tileMiddleCenter = $tileAt($x, $y);
         if ($y < 1 || $x < 1 || $x > $quiltsRow['quilt_width'] || $y > $quiltsRow['quilt_height']) {
@@ -140,6 +150,9 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0, ?QuiltGrid $grid 
                 $displayAvailable = 1;
             }
         }
+        if (!$render) {
+            return [(int)($displayAvailable && $viewerId), $displayTile, ''];
+        }
         $temp = $x + $y;
         $color = ($temp % 2 == 0) ? '#2E3336' : '#303538';
         $textsize = round(12 * (1 * $zoom), 0);
@@ -164,7 +177,7 @@ function tileIsAvailable($id, $x, $y, $zoom = 1, $noadmin = 0, ?QuiltGrid $grid 
         } elseif ($displayPendingApproval) {
             return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Completed By<br />' . makeLink('?s=profile&u=' . $username, $username) . '<br />Pending<br />Approval<br /></td>');
         } elseif ($displayTile) {
-            return array(0, 1, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . '; padding: 0;"><a href="?s=tile&i=' . $tileMiddleCenter['tile_id'] . '"><img src="?g=tile&i=' . $tileMiddleCenter['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tileMiddleCenter['comment']) . '" alt="" style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; border: 0px; display: block;"></a></td>');
+            return array(0, 1, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . '; padding: 0;"><a href="?s=tile&i=' . $tileMiddleCenter['tile_id'] . '"><img loading="lazy" decoding="async" src="?g=tile&i=' . $tileMiddleCenter['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tileMiddleCenter['comment']) . '" alt="" style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; border: 0px; display: block;"></a></td>');
         } elseif ($displayUnavailable) {
             return array(0, 0, '<td style="width: ' . round($quiltsRow['tile_width'] * (1 * $zoom), 0) . 'px; height: ' . round($quiltsRow['tile_height'] * (1 * $zoom), 0) . 'px; font-size: ' . $textSizeRem . 'rem; text-align: center; background: ' . $color . ';">Unavailable</td>');
         } else {

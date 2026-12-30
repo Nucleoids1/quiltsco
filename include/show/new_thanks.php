@@ -6,6 +6,9 @@ if ($GLOBALS['auth']['id']) {
 
 $GLOBALS['highlight'] = 'home';
 
+if (($_notice ?? '') === 'If the email is valid, we sent instructions.') {
+    $_notice = '';
+}
 include('../include/parts/header.php');
 ?>
 

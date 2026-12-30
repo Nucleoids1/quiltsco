@@ -73,16 +73,12 @@ namespace Databases {
             float|int $latitude,
             float|int $longitude,
             string $website,
-            string $aim,
-            string $icq,
-            string $msn,
-            string $yahoo,
-            string $gtalk,
-            int $privacy,
             int $notification
         ): void {
             self::$lastProfile = [
                 'member_id' => $memberId,
+                'website' => $website,
+                'notification' => $notification,
                 'birthday' => $birthday,
                 'country' => $country,
                 'region' => $region,
@@ -126,6 +122,11 @@ namespace {
     $blankLocation = $runCase(['city' => '', 'country' => '', 'region' => '']);
     assertSameValue('', $blankLocation['city'], 'A blank city is optional and must not cause a type error.');
     assertSameValue('', $blankLocation['region'], 'A blank region remains blank.');
+
+    $settings = $runCase(['website' => 'http://example.org', 'notification' => 1]);
+    assertSameValue('https://example.org', $settings['website'], 'The profile keeps its website.');
+    assertSameValue(1, $settings['notification'], 'The notification checkbox is saved.');
+    assertSameValue(0, $blankLocation['notification'], 'An unchecked notification box turns off email.');
 
     $cityProfile = $runCase(['city' => 100]);
     assertSameValue('United States', $cityProfile['country'], 'City case derives country from selected city.');

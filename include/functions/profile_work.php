@@ -58,7 +58,7 @@ function renderProfileTiles(int $memberId, int $page): void
                 }
                 echo boxImageTop();
                 echo '<table role="presentation" style="width: 100px; height: 100px; border-spacing: 0;"><tr><td style="padding: 0; vertical-align: top;">';
-                echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; border: solid 0px black;"></a><br />';
+                echo '<a href="?s=tile&i=' . $tilesRow['tile_id'] . '"><img loading="lazy" decoding="async" src="?g=tile&i=' . $tilesRow['tile_id'] . '" title="' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment']) . '" alt="Tile by ' . safeAttr($username) . ': ' . safeAttr($tilesRow['comment'] ?: 'No comment') . '" style="width: ' . $newWidth . 'px; height: ' . $newHeight . 'px; border: solid 0px black;"></a><br />';
                 echo '</td></tr></table>';
                 echo boxImageBottom();
             }
@@ -85,7 +85,7 @@ function renderProfileGraphix(int $memberId, int $page): void
             $imagesCommentsCount = $galleryImagesRow['comments'];
             echo boxImageTop();
             echo '<table role="presentation" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border-spacing: 0;"><tr><td style="padding: 0; text-align: center; vertical-align: top;">';
-            echo '<a href="?s=image&i=' . $galleryImagesRow['image_id'] . '"><img src="?g=thumb&i=' . $galleryImagesRow['image_id'] . '" alt="Gallery image by ' . safeAttr((isset($galleryImagesRow['username']) ? capitalize($galleryImagesRow['username']) : 'System')) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a><br />';
+            echo '<a href="?s=image&i=' . $galleryImagesRow['image_id'] . '"><img loading="lazy" decoding="async" src="?g=thumb&i=' . $galleryImagesRow['image_id'] . '" alt="Gallery image by ' . safeAttr((isset($galleryImagesRow['username']) ? capitalize($galleryImagesRow['username']) : 'System')) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a><br />';
             echo '<div style="padding: 4px 0px 0px 0px;"></div>';
             echo '<b>' . $imagesCommentsCount . '</b> Comments<br />';
             echo '</td></tr></table>';

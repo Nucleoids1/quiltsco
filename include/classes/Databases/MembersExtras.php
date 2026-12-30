@@ -5,7 +5,7 @@
 
         protected string $database = 'quiltsco';
         protected bool $autoincrement = false;
-        protected array $fields = ['user_id', 'fullname', 'gender', 'birthday', 'country', 'region', 'city', 'latitude', 'longitude', 'profile', 'website', 'aim', 'icq', 'msn', 'gtalk', 'yahoo', 'privacy', 'notification'];
+        protected array $fields = ['user_id', 'fullname', 'gender', 'birthday', 'country', 'region', 'city', 'latitude', 'longitude', 'profile', 'website', 'notification'];
         protected string $primaryKey = 'user_id';
         protected string $tableName = 'members_extras';
 
@@ -26,7 +26,7 @@
             return $this->selectWhereRow(['user_id' => $userId, 'notification' => 1]);
         }
 
-        public function upsertProfile(int $userId, string $fullname, string $birthday, int $gender, string $country, string $region, string $city, float $latitude, float $longitude, string $website, string $aim, string $icq, string $msn, string $yahoo, string $gtalk, int $privacy, int $notification): void
+        public function upsertProfile(int $userId, string $fullname, string $birthday, int $gender, string $country, string $region, string $city, float $latitude, float $longitude, string $website, int $notification): void
         {
             $this->replaceArray([
                 'user_id' => $userId,
@@ -39,12 +39,6 @@
                 'latitude' => $latitude,
                 'longitude' => $longitude,
                 'website' => $website,
-                'aim' => $aim,
-                'icq' => $icq,
-                'msn' => $msn,
-                'yahoo' => $yahoo,
-                'gtalk' => $gtalk,
-                'privacy' => $privacy,
                 'notification' => $notification,
             ]);
         }

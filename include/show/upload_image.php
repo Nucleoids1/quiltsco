@@ -51,7 +51,7 @@ $pages = 'Page: ' . pages('?s=upload_image', $_page, $pageCount) . '<br />';
         foreach ($galleryImagesRows as $galleryImagesRow) {
             echo boxImageTop();
             echo '<table style="width: 300px; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="text-align: center; vertical-align: top;">';
-            echo '<a href="?s=image&i=' . $galleryImagesRow['image_id'] . '"><img src="?g=thumb&i=' . $galleryImagesRow['image_id'] . '" alt="Gallery image thumbnail" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+            echo '<a href="?s=image&i=' . $galleryImagesRow['image_id'] . '"><img loading="lazy" decoding="async" src="?g=thumb&i=' . $galleryImagesRow['image_id'] . '" alt="Gallery image thumbnail" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
             echo '</td><td style="width: 170px; padding-left: 5px; vertical-align: top;">';
             if ($mainImageRow['main_image_id'] == $galleryImagesRow['image_id']) {
                 echo '<div style="border: solid 1px orange; background: black; color: orange; padding: 2px 2px 2px 2px; text-align: center; margin-bottom: 4px;">';

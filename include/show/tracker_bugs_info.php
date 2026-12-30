@@ -21,7 +21,7 @@ if ($_id) {
 
 include('../include/parts/header.php');
 
-echo boxOutsideTop('<a href="?s=tracker_bugs">Bug Tracker</a> - ' . $trackerBugsRow['summary'], ($GLOBALS['auth']['root'] ? '[ <a href="?s=tracker_bugs_admin&i=' . $trackerBugsRow['id'] . '">Modify</a> ]' : ''));
+echo boxOutsideTop('<a href="?s=tracker_bugs">Bug Tracker</a> - ' . safeHtml($trackerBugsRow['summary']), ($GLOBALS['auth']['root'] ? '[ <a href="?s=tracker_bugs_admin&i=' . $trackerBugsRow['id'] . '">Modify</a> ]' : ''));
 echo boxInsideTop();
 echo block('Submited By', getUsername($trackerBugsRow['user_id'], 1));
 echo block('Open Date', $trackerBugsRow['posted_on']);
@@ -29,7 +29,7 @@ $trackerBugsCategoriesRow = (new \Databases\TrackerBugsCategories())->findById($
 if ($trackerBugsCategoriesRow) {
     echo block('Category', $trackerBugsCategoriesRow['category_' . $trackerLanguageSuffix]);
 }
-echo block('Summary', $trackerBugsRow['summary']);
+echo block('Summary', safeHtml($trackerBugsRow['summary']));
 echo block('Priority', $trackerBugsRow['priority']);
 $trackerBugsStatusRow = (new \Databases\TrackerBugsStatus())->findById($trackerBugsRow['status']);
 if ($trackerBugsStatusRow) {

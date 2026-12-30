@@ -159,7 +159,7 @@
 
         public function selectAllOrderedById(?int $id = null): array
         {
-            return $this->selectWhere($id ? ['id' => $id] : [], 'id');
+            return $this->selectWhere($id ? ['id' => $id] : [], 'id', 0, ['fields' => 'id, name']);
         }
 
         public function saveFullJpg(int $id, string $data): void

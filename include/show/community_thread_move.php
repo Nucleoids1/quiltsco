@@ -36,7 +36,7 @@ $i = 0;
 $forumsBySection = (new \Databases\CommunityForums())->selectActiveGroupedBySection($communityRow['community_id']);
 $communitySectionsRows = (new \Databases\CommunitySections())->selectActiveByCommunityOrdered($communityRow['community_id']);
 foreach ($communitySectionsRows as $communitySectionsRow) {
-    echo boxOutsideTop($communitySectionsRow['section_name_' . language()]);
+    echo boxOutsideTop(safeHtml($communitySectionsRow['section_name_' . language()]));
     $j = 0;
     $communityForumsRows = $forumsBySection[$communitySectionsRow['section_id']] ?? [];
     foreach ($communityForumsRows as $communityForumsRow) {

@@ -73,7 +73,7 @@ communityPermissions($communityForumsRow['community_id'], $communityForumsRow['s
 
 include('../include/parts/header.php');
 
-echo boxOutsideTop('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . $communityForumsRow['community_name'] . '</a> - ' . $communityForumsRow['forum_name_' . language()], '[ <a href="?s=community_my_forum&i=' . $communityForumsRow['community_id'] . '&type=new">New Threads</a> | <a href="?s=community_my_forum&i=' . $communityForumsRow['community_id'] . '&type=my_new">Participating New Threads</a> ]');
+echo boxOutsideTop('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . safeHtml($communityForumsRow['community_name']) . '</a> - ' . safeHtml($communityForumsRow['forum_name_' . language()]), '[ <a href="?s=community_my_forum&i=' . $communityForumsRow['community_id'] . '&type=new">New Threads</a> | <a href="?s=community_my_forum&i=' . $communityForumsRow['community_id'] . '&type=my_new">Participating New Threads</a> ]');
 echo boxInsideTop();
 echo '<span style="font-size: 1.05rem; font-weight: bold;">' . htmlentities($communityForumsRow['forum_name_' . language()]);
 if ($communityForumsRow['forum_locked'] == 1) {
@@ -88,7 +88,7 @@ $pages = '<span class="pages">Page: ' . pages('?s=community_forum&i=' . $communi
 
 $communityThreadsRows = (new \Databases\CommunityThreads())->selectPageByForum($communityForumsRow['forum_id'], (($_page - 1) * COMMUNITY_THREADS_PER_PAGE), COMMUNITY_THREADS_PER_PAGE, $GLOBALS['auth']['id']);
 if (count($communityThreadsRows)) {
-    echo boxOutsideTop('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . $communityForumsRow['community_name'] . '</a> - ' . $communityForumsRow['forum_name_' . language()] . '<br />' . $pages, '[ <a href="?s=community_help">Help</a>' . ($GLOBALS['auth']['id'] ? ' | ' . makePostLink('?a=community_mark_forum&i=' . $communityForumsRow['forum_id'], 'Mark All As Viewed') . '' : '') . ' ]');
+    echo boxOutsideTop('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . safeHtml($communityForumsRow['community_name']) . '</a> - ' . safeHtml($communityForumsRow['forum_name_' . language()]) . '<br />' . $pages, '[ <a href="?s=community_help">Help</a>' . ($GLOBALS['auth']['id'] ? ' | ' . makePostLink('?a=community_mark_forum&i=' . $communityForumsRow['forum_id'], 'Mark All As Viewed') . '' : '') . ' ]');
     $i = 0;
     $stickiesHeader = 0;
     $normalHeader = 0;
@@ -129,8 +129,8 @@ if (count($communityThreadsRows)) {
         } else {
             $myReplyCount['num'] = 0;
         }
-        $newtitle = isset($communityThreadsRow['tile_id']) ? substr($communityThreadsRow['tile_comment'], 0, 50) : 'Removed Tile';
-        $newquilt = isset($communityThreadsRow['quilt_id']) ? substr($communityThreadsRow['quilt_name'], 0, 50) : 'Removed Quilt';
+        $newtitle = isset($communityThreadsRow['tile_id']) ? mb_substr($communityThreadsRow['tile_comment'], 0, 50, 'UTF-8') : 'Removed Tile';
+        $newquilt = isset($communityThreadsRow['quilt_id']) ? mb_substr($communityThreadsRow['quilt_name'], 0, 50, 'UTF-8') : 'Removed Quilt';
         if ($communityThreadsRow['thread_tile']) {
             $threadLink = makeLink('?s=tile&i=' . $communityThreadsRow['thread_tile'] . '#l', htmlentities($newtitle ? $newtitle : $communityThreadsRow['thread_title']));
         } elseif ($communityThreadsRow['thread_quilt']) {
@@ -172,7 +172,7 @@ if (count($communityThreadsRows)) {
 }
 
 if (count($communityThreadsRows) > 5) {
-    echo makePages('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . $communityForumsRow['community_name'] . '</a> - ' . $communityForumsRow['forum_name_' . language()] . '<br />' . $pages);
+    echo makePages('<a href="?s=communities">Communities</a> - <a href="?s=community&i=' . $communityForumsRow['community_id'] . '">' . safeHtml($communityForumsRow['community_name']) . '</a> - ' . safeHtml($communityForumsRow['forum_name_' . language()]) . '<br />' . $pages);
 }
 
 echo boxOutsideTop(SHOW_COMMUNITY_FORUM_POST_NEW_MESSAGE);
@@ -183,7 +183,7 @@ if ($GLOBALS['auth']['id'] && ($communityForumsRow['forum_locked'] == 0 || $GLOB
         <?php echo csrfField(); ?>
         <label for="forum_title"><b><?php echo SHOW_COMMUNITY_FORUM_SUBJECT ?></b></label>
         <div style="padding: 5px 0px 0px 0px;"></div>
-        <input type="text" name="title" id="forum_title" maxlength="<?php echo COMMUNITY_THREAD_TITLE_MAX; ?>" class="input_text" style="width: 90%;"><br />
+        <input type="text" name="title" id="forum_title" pattern=".{1,<?= COMMUNITY_THREAD_TITLE_MAX ?>}" title="Up to <?= COMMUNITY_THREAD_TITLE_MAX ?> characters" class="input_text" style="width: 90%;"><br />
         <div style="padding: 5px 0px 0px 0px;"></div>
         <label for="forum_body"><b><?php echo SHOW_COMMUNITY_FORUM_BODY ?></b></label>
         <div style="padding: 5px 0px 0px 0px;"></div>

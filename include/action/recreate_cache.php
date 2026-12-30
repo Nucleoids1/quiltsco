@@ -9,6 +9,6 @@
         foreach ($quiltsRows as $quiltsRow)
         {
             createQuiltImageCache($quiltsRow['id']);
-            echo 'Created Image Cache For ' . $quiltsRow['name'] . '<br />';
+            echo 'Created Image Cache For ' . safeHtml($quiltsRow['name']) . '<br />';
         }
     }

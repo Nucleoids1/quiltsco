@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../functions/general.php';
 require_once __DIR__ . '/_functions_test_helpers.php';
 
-assertFunctionFileContract('general.php', ['cookie', 'unsetCookie', 'cookieInt', 'files', 'redirectWithNotice', 'get', 'addBase64Padding', 'encodeUrlPath', 'decodeUrlPath', 'getInt', 'post', 'postInt', 'postArray', 'server', 'hasForwardedHostHeader', 'niceDate', 'getUsername', 'capitalize', 'getUserId', 'getMainImageId', 'makeCacheCode', 'hasPermission', 'makeCookie', 'killCookie', 'quiltscoCookieOptions', 'resolveCookieDomain', 'language', 'makeClickableRep', 'block', 'safeAttr', 'safeHtml', 'safeUrl', 'getCanonicalAppBaseUrl', 'buildCanonicalAppUrl', 'safeJs']);
+assertFunctionFileContract('general.php', ['cookie', 'unsetCookie', 'cookieInt', 'files', 'redirectWithNotice', 'get', 'addBase64Padding', 'encodeUrlPath', 'decodeUrlPath', 'getInt', 'postedContent', 'post', 'postInt', 'postArray', 'server', 'hasForwardedHostHeader', 'niceDate', 'getUsername', 'capitalize', 'getUserId', 'getMainImageId', 'makeCacheCode', 'hasPermission', 'makeCookie', 'killCookie', 'quiltscoCookieOptions', 'resolveCookieDomain', 'language', 'makeClickableRep', 'block', 'safeAttr', 'safeHtml', 'safeUrl', 'getCanonicalAppBaseUrl', 'buildCanonicalAppUrl', 'safeJs']);
 
 $_GET = ['name' => 'quilt', 'int' => '42', 'negative' => '-3', 'arr' => ['x']];
 $_POST = ['title' => 'post title', 'count' => '9', 'negative' => '-8', 'items' => ['a', 'b']];
@@ -28,6 +28,8 @@ assertSameValue('/gallery?a=1', decodeUrlPath(encodeUrlPath('/gallery?a=1'), 'fa
 assertSameValue('fallback', decodeUrlPath('', 'fallback'), 'decodeUrlPath returns default for empty input.');
 assertSameValue('fallback', decodeUrlPath('@@@', 'fallback'), 'decodeUrlPath returns default for invalid base64-url input.');
 assertSameValue('abc=', addBase64Padding('abc'), 'Base64 padding helper appends missing equals.');
+assertSameValue('QuiltCheck', capitalize('QuiltCheck'), 'Artist credits retain internal capitals.');
+assertSameValue('iPaintTiles', capitalize('iPaintTiles'), 'Do not alter a mixed-case handle.');
 assertSameValue('Alice-MacDonald', capitalize('alice-macdonald'), 'capitalize formats hyphenated names.');
 assertTrue((bool) preg_match('/^[0-9]{18}$/', makeCacheCode()), 'makeCacheCode returns 18-digit numeric string.');
 assertSameValue(['size' => 123, 'name' => 'test.png'], files('upload', null), 'files returns non-empty upload metadata.');
@@ -113,5 +115,26 @@ assertSameValue('&lt;script&gt;alert(1)&lt;/script&gt;', safeAttr('<script>alert
 assertSameValue('a&quot;b&#039;c', safeAttr('a"b\'c'), 'safeAttr escapes quotes.');
 assertSameValue('', safeAttr(null), 'safeAttr handles null gracefully.');
 assertSameValue('normal text', safeAttr('normal text'), 'safeAttr passes through safe text unchanged.');
+
+$rawText = "あ 中文 한글 Привет café ’ © 🧵 & R&D\r\n次";
+$pastedText = "&#12354; 中文 한글 &#x41F;ривет caf&eacute; &rsquo; &copy; &#x1F9F5; &amp; R&D\r\n次";
+foreach (['comment', 'body', 'title', 'name', 'username', 'fullname', 'reason', 'summary', 'picture_description', 'description'] as $key) {
+    $_POST[$key] = $pastedText;
+    assertSameValue($rawText, post($key), "Pasted references in $key are converted to Unicode.");
+    $_POST[$key] = $rawText;
+    assertSameValue($rawText, post($key), "Native UTF-8 in $key stays unchanged.");
+}
+foreach (['pass1', 'pass2', 'old', 'login_password', 'csrf_token', 'email', 'security_code', 'cache', 'table'] as $key) {
+    $_POST[$key] = $pastedText;
+    assertSameValue($pastedText, post($key), "$key must remain byte-exact.");
+}
+$_POST['comment'] = '&amp;#12354; &amp;amp;copy; &lt;3 &quot;猫&quot; AT&T';
+assertSameValue('あ © <3 "猫" AT&T', post('comment'), 'Nested pasted references and literal ampersands.');
+assertSameValue('あ © &lt;3 &quot;猫&quot; AT&amp;T', safeHtml(post('comment')), 'Stored plain text is escaped for display.');
+$_POST['website'] = 'https://example.org/a%26b?x=1&amp;y=2&z=3';
+assertSameValue('https://example.org/a%26b?x=1&y=2&z=3', post('website'), 'Query separators restored without URL decoding.');
+assertSameValue('&#x110000; &notachar; &#55296;', postedContent('&#x110000; &notachar; &#55296;'), 'Invalid references stay literal.');
+$_POST['comment'] = ['x'];
+assertSameValue('fallback', post('comment', 'fallback'), 'Array input is still rejected.');
 
 finishTest('functions_general.php');

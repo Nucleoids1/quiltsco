@@ -1,19 +1,13 @@
 <?php
-    $_aim = post('aim');
     $_city = postInt('city');
     $_country = postInt('country');
     $_day = postInt('day');
     $_fullName = post('fullname');
     $_gender = postInt('gender');
-    $_gtalk = post('gtalk');
-    $_icq = post('icq');
     $_month = postInt('month');
-    $_msn = post('msn');
     $_notification = postInt('notification');
-    $_privacy = postInt('privacy');
     $_region = postInt('region');
     $_website = post('website');
-    $_yahoo = post('yahoo');
     $_year = postInt('year');
 
     if ($_gender != 0 && $_gender != 1 && $_gender != 2)
@@ -116,12 +110,6 @@
         $latitude,
         $longitude,
         $_website,
-        $_aim,
-        $_icq,
-        $_msn,
-        $_yahoo,
-        $_gtalk,
-        $_privacy,
         $_notification
     );
     header('Location: /?s=userinfo');

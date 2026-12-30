@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/_show_database_test_helpers.php';
 
 assertShowDatabaseFileContract('profile.php', [
-    'Friends::findByUserIdAndFriendId' => 2,
+    'Friends::findByUserIdAndFriendId' => 1,
     'Members::findByUsername' => 1,
     'MembersExtras::findByUserId' => 1,
     'MembersLaston::findByUserId' => 1,

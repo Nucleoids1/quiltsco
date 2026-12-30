@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/member_portrait.php';
 require_once('../include/functions/community_banned.php');
 require_once('../include/functions/community_permissions.php');
 require_once('../include/functions/community_reply_overall_vote.php');
@@ -178,7 +179,7 @@ if (!empty($communityRow)) {
         $tilesRow = (new \Databases\Tiles())->findMetadataById($communityRow['thread_tile']);
         if ($tilesRow) {
             if ($tilesRow['comment']) {
-                $newtitle = substr($tilesRow['comment'], 0, 50);
+                $newtitle = mb_substr($tilesRow['comment'], 0, 50, 'UTF-8');
             }
         } else {
             $newtitle = 'Removed Tile';
@@ -290,7 +291,9 @@ if (!empty($communityRow)) {
             echo '<tr>';
             echo '<td rowspan="3" style="width: 160px; font-weight: bold; vertical-align: top; text-align: left;">';
             echo boxImageTop('margin: 0px 5px 0px 0px;');
-            echo '<a href="?s=member&u=' . getUsername($communityMessagesRow['message_user_id'], 0, $authors) . '"><img src="?g=thumb&i=' . ($authors[$communityMessagesRow['message_user_id']]['main_image_id'] ?? 0) . '" alt="' . getUsername($communityMessagesRow['message_user_id'], 0, $authors) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;" /></a>';
+            $authorName = getUsername($communityMessagesRow['message_user_id'], 0, $authors);
+            echo '<a href="' . safeUrl('?s=profile&u=' . rawurlencode($authorName)) . '">'
+                . memberPortrait($authorName, $authors[$communityMessagesRow['message_user_id']]['main_image_id'] ?? 0) . '</a>';
             echo '<div style="padding: 3px 0px 0px 0px;"></div>';
             echo 'Coolness: ' . coolness($communityMessagesRow['message_user_id']) . '<br />';
             echo boxImageBottom();
@@ -385,7 +388,7 @@ if (!empty($communityRow)) {
                 echo '<form action="?a=community_reply_modify&i=' . $allowModify . '&b=' . encodeUrlPath(server('QUERY_STRING')) . '" method="post" class="form">';
                 echo csrfField();
                 if ($allowModifyTitle) {
-                    echo '<label for="modify_title" class="hidden">Title</label><input name="title" id="modify_title" class="input_text" style="width: 90%" value="' . safeAttr($allowModifyTitle) . '">';
+                    echo '<label for="modify_title" class="hidden">Title</label><input name="title" id="modify_title" pattern=".{1,' . COMMUNITY_THREAD_TITLE_MAX . '}" title="Up to ' . COMMUNITY_THREAD_TITLE_MAX . ' characters" class="input_text" style="width: 90%" value="' . safeAttr($allowModifyTitle) . '">';
                     echo '<div style="padding: 5px 0px 0px 0px;"></div>';
                 }
                 echo '<label for="modify_body" class="hidden">Message Body</label><textarea name="body" id="modify_body" class="input_text" style="height: 120px; width: 90%">' . safeAttr($communityMessagesBodiesRow['message_body']) . '</textarea>';

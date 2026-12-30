@@ -9,6 +9,22 @@
         protected string $primaryKey = 'id';
         protected string $tableName = 'members';
 
+        public function navigationCounts(int $userId): array
+        {
+            return $this->sqlReadRow(
+                'SELECT
+                    (SELECT COUNT(*) FROM messages WHERE recipiant_id = ? AND viewed = 0) AS unread,
+                    (SELECT COUNT(*) FROM tiles t JOIN quilts_permissions p ON p.quilt_id = t.quilt_id
+                     WHERE p.user_id = ? AND t.visibility = -1 AND t.deleted = 0) AS approvals,
+                    (SELECT COUNT(*) FROM tiles_pending WHERE user_id = ?) AS pending,
+                    (SELECT COUNT(*) FROM tiles WHERE user_id = ? AND deleted = 0) AS completed,
+                    (SELECT COUNT(*) FROM gallery_images WHERE user_id = ?) AS gallery,
+                    (SELECT COUNT(*) FROM quilts_permissions WHERE user_id = ?) AS quilts,
+                    (SELECT COUNT(*) FROM friends WHERE user_id = ?) AS friends',
+                array_fill(0, 7, $userId)
+            );
+        }
+
         public function selectDisplayByIds(array $userIds): array
         {
             $ids = array_values(array_unique($userIds));

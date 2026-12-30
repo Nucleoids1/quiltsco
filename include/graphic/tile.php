@@ -5,10 +5,18 @@
 
     if ($_id)
     {
-        $tilesRow = (new \Databases\Tiles())->findById($_id);
-        if ($tilesRow && !$tilesRow['deleted'])
+        $tilesRow = (new \Databases\Tiles())->findForImage($_id);
+        if ($tilesRow)
         {
-            list($available, $display, $output) = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y']);
+            // Only unconditionally public tiles can skip the viewer and neighbor rules.
+            $display = $tilesRow['visibility'] >= 0
+                && ($tilesRow['visibility'] == 1 || $tilesRow['finished'] || $tilesRow['show_all'] == 1);
+            if (!$display) {
+                if (!empty($imageRead)) {
+                    $GLOBALS['auth'] = loadRequestViewer(true);
+                }
+                $display = tileIsAvailable($tilesRow['quilt_id'], $tilesRow['matrix_x'], $tilesRow['matrix_y'], render: false)[1];
+            }
             if ($display)
             {
                 header('content-type: image/png');

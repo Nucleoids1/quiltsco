@@ -184,11 +184,12 @@ class Mysql
     public function connect(string $master = 'slave')
     {
         if (!isset($this->connections[$master])) {
-            if ($master == 'master') {
-                $this->connections[$master] = new \mysqli($this->serverMaster, $this->user, $this->password, $this->database);
-            } else {
-                $this->connections[$master] = new \mysqli($this->serverSlave, $this->user, $this->password, $this->database);
+            $server = $master === 'master' ? $this->serverMaster : $this->serverSlave;
+            $connection = new \mysqli($server, $this->user, $this->password, $this->database);
+            if (!$connection->set_charset('utf8mb4')) {
+                throw new \RuntimeException('Could not set the database connection to UTF-8.');
             }
+            $this->connections[$master] = $connection;
         }
         return $this->connections[$master];
     }

@@ -1,20 +1,11 @@
 <?php
 function closestWord($sentince, $chars = 250)
 {
-    if (strlen($sentince) > $chars) {
-        $temp = substr($sentince, 0, $chars + 1);
-        for ($i = $chars; $i > 1; $i--) {
-            if (substr($temp, $i, 1) == ' ') {
-                $temp = substr($temp, 0, $i);
-                for ($j = $i - 1; $j > 1; $j--) {
-                    if ((ord(substr($temp, $j, 1)) >= 48 && ord(substr($temp, $j, 1)) <= 57) || (ord(substr($temp, $j, 1)) >= 65 && ord(substr($temp, $j, 1)) <= 122)) {
-                        $sentince = substr($temp, 0, $j + 1) . '...';
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-    }
-    return $sentince;
+    if (mb_strlen($sentince, 'UTF-8') <= $chars) return $sentince;
+    $prefix = mb_substr($sentince, 0, $chars + 1, 'UTF-8');
+    $space = strrpos($prefix, ' ');
+    if ($space === false) return $sentince;
+    // The space gives us a safe byte boundary regardless of the preceding script.
+    $short = preg_replace('/[^\p{L}\p{N}\p{M}\p{So}]+$/u', '', substr($prefix, 0, $space));
+    return $short === null || $short === '' ? $sentince : $short . '...';
 }

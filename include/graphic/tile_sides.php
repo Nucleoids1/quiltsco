@@ -40,21 +40,20 @@
             $grey2 = imagecolorallocate($imDest, 64, 64, 64);
             $xcols = $quiltsRow['tile_width'] + $quiltsRow['side_pixels'] * 2;
             $ycols = $quiltsRow['tile_height'] + $quiltsRow['side_pixels'] * 2;
-            $x = 0;
-            while ($x < $xcols / 8)
-            {
-                $y = 0;
-                while ($y < $ycols / 8)
-                {
-                    imagefilledrectangle($imDest, $x * 8, $y * 8, $x * 8 + 8, $y * 8 + 8, (($y + $x) % 2 == 0 ? $grey1 : $grey2));
-                    $y++;
-                }
-                $x++;
-            }
+            $checker = imagecreatetruecolor(16, 16);
+            imagefill($checker, 0, 0, $grey1);
+            imagefilledrectangle($checker, 8, 0, 15, 7, $grey2);
+            imagefilledrectangle($checker, 0, 8, 7, 15, $grey2);
+            imagesettile($imDest, $checker);
+            imagefilledrectangle($imDest, 0, 0, $xcols - 1, $ycols - 1, IMG_COLOR_TILED);
             $white = imagecolorallocate($imDest, 255, 255, 255);
             imagefilledrectangle($imDest, $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['tile_width'] + $quiltsRow['side_pixels'] - 1, $quiltsRow['tile_height'] + $quiltsRow['side_pixels'] - 1, $white);
 
             $cells = (new \Databases\Tiles())->selectNeighborhood($_id, [$xMinus, $_x, $xPlus], [$yMinus, $_y, $yPlus], true);
+            // Only a pending center can be shown based on the viewer's identity.
+            if (!empty($imageRead) && ($cells[$_x][$_y]['visibility'] ?? 0) < 0 && str_contains($_borders, 'MC')) {
+                $GLOBALS['auth'] = loadRequestViewer(true);
+            }
             copyTile($cells, $_borders, 'TL', $imDest, $quiltsRow, $xMinus, $yMinus, 0, 0, $quiltsRow['tile_width'] - $quiltsRow['side_pixels'], $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);
             copyTile($cells, $_borders, 'TC', $imDest, $quiltsRow, $_x, $yMinus, $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['tile_width'], $quiltsRow['side_pixels']);
             copyTile($cells, $_borders, 'TR', $imDest, $quiltsRow, $xPlus, $yMinus, $quiltsRow['tile_width'] + $quiltsRow['side_pixels'], 0, 0, $quiltsRow['tile_height'] - $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['side_pixels']);

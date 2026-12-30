@@ -28,7 +28,7 @@ include('../include/parts/header.php');
 
 echo '<h1 class="header">';
 echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
-echo '<td>' . makeLink('?s=' . ($quiltsRow['finished'] ? 'finished' : 'quilts'), 'Quilts') . ' - ' . $quiltsRow['name'] . '</td>';
+echo '<td>' . makeLink('?s=' . ($quiltsRow['finished'] ? 'finished' : 'quilts'), 'Quilts') . ' - ' . safeHtml($quiltsRow['name']) . '</td>';
 echo '<td style="text-align: right;">Full: [ ' . makeLink('?g=quilt_full&i=' . $quiltsRow['id'] . '&format=jpg', 'JPG') . ' ] [ ' . makeLink('?g=quilt_full&i=' . $quiltsRow['id'], 'PNG') . ' ] ';
 echo '<form name="quilt_zoom" action="?s=quilt&i=' . $quiltsRow['id'] . '" method="post" style="margin: 0px; display: inline;"><label for="quilt_zoom_select">Quilt Zoom:</label> <select class="input_select" name="quilt_zoom" id="quilt_zoom_select" onChange="document.quilt_zoom.submit();">';
 echo '<option value="1.2"' . (cookie('quilt_zoom') == 1.2 ? ' selected' : '') . '>120%</option>';
@@ -45,10 +45,6 @@ echo '</tr></table>';
 echo '</h1>' . "\r\n";
 
 echo '<div class="content">';
-if ($_notice) {
-    echo '<span style="color: red;">' . $_notice . '</span><br />';
-    echo '<div style="padding: 5px 0px 0px 0px;"></div>';
-}
 $grid = new QuiltGrid($quiltsRow, $GLOBALS['auth']['id']);
 quiltInformation($quiltsRow, $grid->statistics());
 if ($grid->artistCounts) {
@@ -81,14 +77,14 @@ function nameKey($name)
 }
 
 echo '<div style="padding: 10px 0px 0px 0px;"></div>' . "\r\n";
-echo '<span style="color: #bfdc92;">' . $quiltsRow['description'] . '</span><br />' . "\r\n";
+echo '<span style="color: #bfdc92;">' . quiltDescriptionHtml($quiltsRow['description']) . '</span><br />' . "\r\n";
 echo '</div>';
 
 $tilesPendingRow = $grid->viewerPending;
 if ($tilesPendingRow) {
     echo '<div class="header">You are currently working on a tile in this project.</div>' . "\r\n";
     echo '<div class="content">';
-    echo '<table style="border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="vertical-align: top;">';
+    echo '<table class="stack-layout" style="border-collapse: collapse; border-spacing: 0;" role="presentation"><tr><td style="vertical-align: top;">';
     echo '<img src="' . safeUrl('?g=tile_sides&i=' . $quiltsRow['id'] . '&x=' . $tilesPendingRow['matrix_x'] . '&y=' . $tilesPendingRow['matrix_y'] . '&borders=' . $tilesPendingRow['borders']) . '" alt="Pending tile preview" style="width: ' . ($quiltsRow['tile_width'] + ($quiltsRow['side_pixels'] * 2)) . 'px; height: ' . ($quiltsRow['tile_height'] + ($quiltsRow['side_pixels'] * 2)) . 'px;"><br />';
     echo '<div style="padding: 5px 0px 0px 0px;"></div>';
     echo '<form action="' . safeUrl('?a=tile_cancel&i=' . $quiltsRow['id'] . '&x=' . $tilesPendingRow['matrix_x'] . '&y=' . $tilesPendingRow['matrix_y']) . '" method="post" style="margin: 0px;">';
@@ -101,7 +97,7 @@ if ($tilesPendingRow) {
     echo '<table style="border-collapse: collapse; border-spacing: 0;" role="presentation">';
     echo '<tr><td class="form_label_cell">Checkout Date:</td><td class="form_input_cell">' . niceDate($tilesPendingRow['started_on'], 'F j, Y @ g:ia') . '</td></tr>';
     echo '<tr><td class="form_label_cell">Due Date:</td><td class="form_input_cell">' . niceDate($tilesPendingRow['due_date'], 'F j, Y @ g:ia') . '</td></tr>';
-    echo '<tr><td class="form_label_cell"><label for="quilt_tile">Checkin Tile:</label></td><td class="form_input_cell"><input name="tile" id="quilt_tile" type="file" class="input_text"></td></tr>';
+    echo '<tr><td class="form_label_cell"><label for="quilt_tile">Checkin Tile:</label></td><td class="form_input_cell"><input name="tile" id="quilt_tile" type="file" accept="image/png" required class="input_text"></td></tr>';
     echo '<tr><td class="form_label_cell"><label for="quilt_comment">Comment:</label></td><td class="form_input_cell"><input name="comment" id="quilt_comment" class="input_text" style="width: 320px;"></td></tr>';
     echo '<tr><td class="form_label_cell"></td><td class="form_input_cell"><input type="submit" value="Checkin This Tile" class="input_submit"></td></tr>';
     echo '</table>';
@@ -114,7 +110,11 @@ if ($tilesPendingRow) {
 </div>
 </div>
 
-<div class="quilt_tiles">
+<div class="quilt-tools" hidden>
+    <button class="compact-toggle" type="button" id="fit-quilt" aria-controls="quilt-view">Fit quilt</button>
+    <button class="compact-toggle" type="button" id="find-tile" aria-controls="quilt-view" hidden>Find available tile</button>
+</div>
+<div class="quilt_tiles" id="quilt-view" role="region" aria-label="Quilt tiles" tabindex="0">
     <table style="text-align: center; border-collapse: collapse; border-spacing: 0;" role="presentation" class="quilt-tiles-grid">
         <?php
         $zoom = cookie('quilt_zoom', 1);

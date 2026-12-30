@@ -36,13 +36,13 @@
                     die;
                 }
                 (new \Databases\ImagesBinariesRotate())->saveRotation($binariesRow['image_id'], $binariesRow['full'], $binariesRow['thumb'], $binariesRow['original']);
-                $handle = imagecreatefromstring($binariesRow['full']);
-                $handle = imagerotate($handle, $_degrees, 0);
+                $handle = imagerotate($convert, $_degrees, 0);
+                unset($convert, $binariesRow);
                 $shrinkSize = shrinkImage($handle, '', $imagesRow['file_type'], IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT, $imagesRow['id'], 1);
                 $thumbSize = thumbImage($handle, $imagesRow['file_type'], THUMB_WIDTH, THUMB_HEIGHT, $imagesRow['id']);
-                if ($_degrees == 90 || $_degrees == 270)
+                if ($shrinkSize[0] && $shrinkSize[1] && ($shrinkSize[0] != $imagesRow['width'] || $shrinkSize[1] != $imagesRow['height']))
                 {
-                    (new \Databases\Images())->swapDimensions($imagesRow['id'], $imagesRow['height'], $imagesRow['width']);
+                    (new \Databases\Images())->swapDimensions($imagesRow['id'], $shrinkSize[0], $shrinkSize[1]);
                 }
                 makeCookie('notice', 'Rotated.');
             }

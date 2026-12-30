@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/member_portrait.php';
 require_once('../include/functions/comments.php');
 require_once('../include/functions/horoscope.php');
 require_once('../include/functions/pages.php');
@@ -48,7 +49,7 @@ if ($GLOBALS['auth']['id'] && $GLOBALS['auth']['id'] != $membersRow['id']) {
 
 <h1 class="header"><?php echo makeLink(safeUrl('?s=members&d=' . strtolower(substr($membersRow['username'], 0, 1))), 'Members') ?> - User Information</h1>
 <div class="content">
-    <table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation">
+    <table class="stack-layout" style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation">
         <tr>
             <td style="vertical-align: top;">
                 <table style="width: 100%;" role="presentation">
@@ -104,7 +105,7 @@ if ($GLOBALS['auth']['id'] && $GLOBALS['auth']['id'] != $membersRow['id']) {
                         echo '<tr><td class="form_label_cell">Laston:</td><td class="form_input_cell">' . niceDate($membersLastonRow['laston']) . '</td></tr>';
                     }
                     if ($membersExtrasRow['fullname']) {
-                        echo '<tr><td class="form_label_cell">Full Name:</td><td class="form_input_cell">' . $membersExtrasRow['fullname'] . '</td></tr>';
+                        echo '<tr><td class="form_label_cell">Full Name:</td><td class="form_input_cell">' . safeHtml($membersExtrasRow['fullname']) . '</td></tr>';
                     }
                     if ($membersExtrasRow['website']) {
                         echo '<tr><td class="form_label_cell">Website:</td><td class="form_input_cell">';
@@ -118,26 +119,6 @@ if ($GLOBALS['auth']['id'] && $GLOBALS['auth']['id'] != $membersRow['id']) {
                         echo makeLink(safeUrl($website), safeAttr($website));
                         echo '</td></tr>';
                     }
-                    $viewerId = $GLOBALS['auth']['id'];
-                    $showContact = !$membersExtrasRow['privacy'] || $viewerId == $membersRow['id']
-                        || ($viewerId && (new \Databases\Friends())->findByUserIdAndFriendId($membersRow['id'], $viewerId));
-                    if ($showContact) {
-                        if ($membersExtrasRow['aim']) {
-                            echo '<tr><td class="form_label_cell">AOL Messenger:</td><td class="form_input_cell">' . $membersExtrasRow['aim'] . '</td></tr>';
-                        }
-                        if ($membersExtrasRow['icq']) {
-                            echo '<tr><td class="form_label_cell">ICQ Messenger:</td><td class="form_input_cell">' . $membersExtrasRow['icq'] . '</td></tr>';
-                        }
-                        if ($membersExtrasRow['msn']) {
-                            echo '<tr><td class="form_label_cell">MSN Messenger:</td><td class="form_input_cell">' . $membersExtrasRow['msn'] . '</td></tr>';
-                        }
-                        if ($membersExtrasRow['yahoo']) {
-                            echo '<tr><td class="form_label_cell">Yahoo Messenger:</td><td class="form_input_cell">' . $membersExtrasRow['yahoo'] . '</td></tr>';
-                        }
-                        if ($membersExtrasRow['gtalk']) {
-                            echo '<tr><td class="form_label_cell">Google Talk:</td><td class="form_input_cell">' . $membersExtrasRow['gtalk'] . '</td></tr>';
-                        }
-                    }
                     $tilesCount = (new \Databases\Tiles())->countVisibleByUser($membersRow['id']);
                     $tilesSeconds = (new \Databases\Tiles())->sumVisibleSecondsByUser($membersRow['id']);
                     if ($tilesCount) {
@@ -148,7 +129,7 @@ if ($GLOBALS['auth']['id'] && $GLOBALS['auth']['id'] != $membersRow['id']) {
             </td>
             <td style="text-align: right; vertical-align: top;">
                 <?php
-                echo '<img src="?g=thumb&i=' . $membersRow['main_image_id'] . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: solid 2px black;">';
+                echo memberPortrait($membersRow['username'], $membersRow['main_image_id']);
                 ?>
             </td>
         </tr>

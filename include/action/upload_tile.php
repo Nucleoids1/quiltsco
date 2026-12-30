@@ -59,20 +59,8 @@
 
             $newHandle = imagecreatetruecolor($quiltsRow['tile_width'], $quiltsRow['tile_height']);
             imagecopy($newHandle, $handle, 0, 0, $quiltsRow['side_pixels'], $quiltsRow['side_pixels'], $quiltsRow['tile_width'], $quiltsRow['tile_height']);
-            if (1)
-            {
-                $temp = makeCacheCode();
-                imagepng($newHandle, '../temp/' . $temp);
-                $imgData = file_get_contents('../temp/' . $temp);
-                unlink('../temp/' . $temp);
-            }
-            else
-            {
-                ob_start();
-                imagepng($newHandle);
-                $imgData = ob_get_contents();
-                ob_end_clean();
-            }
+            $imgData = encodedImage($newHandle, 'image/png');
+            unset($handle, $newHandle);
             list($date, $hours) = explode(' ', $tilesPendingRow['started_on']);
             list($year, $month, $day) = explode('-', $date);
             list($hour, $min, $sec) = explode(':', $hours);

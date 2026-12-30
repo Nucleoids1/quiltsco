@@ -72,7 +72,7 @@ if ($quiltsPermissionsRows) {
         foreach ($filteredQuiltsPermissionsRows as $quiltsPermissionsRow) {
             $quiltsRow = $quiltsPermissionsRow;
             echo '<tr>';
-            echo '<td style="width: 28%; min-width: 220px;">' . makeLink('?s=quilt&i=' . $quiltsRow['id'], $quiltsRow['name']) . '</td>';
+            echo '<td style="width: 28%; min-width: 220px;">' . makeLink('?s=quilt&i=' . $quiltsRow['id'], safeHtml($quiltsRow['name'])) . '</td>';
             echo '<td style="width: 10%;"><span class="quilts-moderate-meta">' . $quiltsRow['quilt_width'] . ' x ' . $quiltsRow['quilt_height'] . '</span></td>';
             echo '<td style="width: 10%;"><span class="quilts-moderate-meta">' . $quiltsRow['tile_width'] . ' x ' . $quiltsRow['tile_height'] . '</span></td>';
             echo '<td style="width: 14%;"><span class="quilts-moderate-meta">' . niceDate($quiltsRow['posted_on']) . '</span></td>';

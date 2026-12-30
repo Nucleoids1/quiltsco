@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/member_portrait.php';
 require_once('../include/functions/closest_word.php');
 require_once('../include/functions/pages.php');
 require_once('../include/functions/word_wrap_new.php');
@@ -56,7 +57,7 @@ if ($userId) {
     echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
     echo '<td style="width: ' . (THUMB_WIDTH) . 'px; vertical-align: top;">';
     echo boxImageTop('margin: 0px 5px 0px 0px;');
-    echo '<a href="' . safeUrl('?s=profile&u=' . $_user) . '"><img src="?g=thumb&i=' . $userImageId . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+    echo '<a href="' . safeUrl('?s=profile&u=' . rawurlencode($userName)) . '">' . memberPortrait($userName, $userImageId) . '</a>';
     echo boxImageBottom();
     echo '</td>';
     echo '<td style="vertical-align: top;" class="inside">';
@@ -88,7 +89,7 @@ if ($userId) {
                 echo '</td>';
                 echo '<td style="width: ' . THUMB_WIDTH . 'px; vertical-align: top;">';
                 echo boxImageTop('margin: 0px 0px 0px 5px;');
-                echo '<a href="' . safeUrl('?s=profile&u=' . $GLOBALS['auth']['username']) . '"><img src="?g=thumb&i=' . $viewerImageId . '" alt="Profile photo of ' . safeAttr($GLOBALS['auth']['username']) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+                echo '<a href="' . safeUrl('?s=profile&u=' . rawurlencode($GLOBALS['auth']['username'])) . '">' . memberPortrait($GLOBALS['auth']['username'], $viewerImageId) . '</a>';
                 echo boxImageBottom();
                 echo '</td>';
                 echo '</tr></table>';
@@ -97,7 +98,7 @@ if ($userId) {
                 echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
                 echo '<td style="width: ' . THUMB_WIDTH . 'px; vertical-align: top;">';
                 echo boxImageTop('margin: 0px 5px 0px 0px;');
-                echo '<a href="' . safeUrl('?s=profile&u=' . $_user) . '"><img src="?g=thumb&i=' . $userImageId . '" alt="Profile photo of ' . safeAttr($_user) . '" style="width: ' . THUMB_WIDTH . 'px; height: ' . THUMB_HEIGHT . 'px; border: 0px;"></a>';
+                echo '<a href="' . safeUrl('?s=profile&u=' . rawurlencode($userName)) . '">' . memberPortrait($userName, $userImageId) . '</a>';
                 echo boxImageBottom();
                 echo '</td>';
                 echo '<td style="vertical-align: top;" class="inside">';
@@ -130,7 +131,7 @@ if ($userId) {
             echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
             echo '<td style="width: 90px; vertical-align: top;">';
             echo boxImageTop('margin: 0px 5px 0px 0px;');
-            echo '<a href="' . safeUrl('?s=messages&u=' . $username) . '"><img src="?g=thumb&i=' . ($messagesIndexRow['main_image_id'] ?? 0) . '" alt="Profile photo of ' . safeAttr($username) . '" style="width: 80px; height: 60px; border: 0px;"></a>';
+            echo '<a href="' . safeUrl('?s=messages&u=' . rawurlencode($username)) . '">' . memberPortrait($username, $messagesIndexRow['main_image_id'] ?? 0, 80, 60) . '</a>';
             echo boxImageBottom();
             echo '</td>';
             echo '<td style="vertical-align: top;" class="inside">';

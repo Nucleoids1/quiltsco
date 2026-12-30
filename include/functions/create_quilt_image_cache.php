@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/encoded_image.php';
 require_once('../include/functions/tile_is_available.php');
 
 function createQuiltImageCache($id)
@@ -8,7 +9,7 @@ function createQuiltImageCache($id)
         $imDest = imagecreatetruecolor($quiltsRow['quilt_width'] * $quiltsRow['tile_width'], $quiltsRow['quilt_height'] * $quiltsRow['tile_height']);
         $transColor = imagecolorallocate($imDest, 0, 0, 1);
         imagefill($imDest, 0, 0, $transColor);
-        $grid = new QuiltGrid($quiltsRow, $GLOBALS['auth']['id']);
+        $grid = new QuiltGrid($quiltsRow, $GLOBALS['auth']['id'], imageOnly: true);
         $tiles = new \Databases\Tiles();
         $visible = [];
         $changes = [[], []];
@@ -19,7 +20,7 @@ function createQuiltImageCache($id)
                     continue;
                 }
                 // Shared images must never include a private owner or moderator preview.
-                $display = tileIsAvailable($id, $x, $y, 1, 1, $grid)[1];
+                $display = tileIsAvailable($id, $x, $y, 1, 1, $grid, false)[1];
                 if ($display) {
                     $visible[] = $row['tile_id'];
                 }
@@ -36,19 +37,13 @@ function createQuiltImageCache($id)
                     ($row['matrix_y'] - 1) * $quiltsRow['tile_height'], 0, 0, $quiltsRow['tile_width'], $quiltsRow['tile_height']);
             }
         }
+        unset($imSrc, $row, $grid);
         foreach ($changes as $display => $ids) {
             $tiles->setCacheDisplayForTiles($id, $ids, $display);
         }
-        $temp = makeCacheCode();
-        imagejpeg($imDest, '../temp/' . $temp, 90);
-        $imgData = file_get_contents('../temp/' . $temp);
-        unlink('../temp/' . $temp);
-        (new \Databases\Quilts())->saveFullJpg($id, $imgData);
-        $temp = makeCacheCode();
-        imagepng($imDest, '../temp/' . $temp);
-        $imgData = file_get_contents('../temp/' . $temp);
-        unlink('../temp/' . $temp);
-        (new \Databases\Quilts())->saveFullPng($id, $imgData);
+        $quilts = new \Databases\Quilts();
+        $quilts->saveFullJpg($id, encodedImage($imDest, 'image/jpeg'));
+        $quilts->saveFullPng($id, encodedImage($imDest, 'image/png'));
         $widthOrig = $quiltsRow['quilt_width'] * $quiltsRow['tile_width'];
         $heightOrig = $quiltsRow['quilt_height'] * $quiltsRow['tile_height'];
         $width = 300;
@@ -69,10 +64,6 @@ function createQuiltImageCache($id)
         $imageP = imagecreatetruecolor($width, $height);
         imagecopyresampled($imageP, $imDest, 0, 0, 0, 0, $width, $height, $widthOrig, $heightOrig);
         imagecolortransparent($imageP, $transColor);
-        $temp = makeCacheCode();
-        imagepng($imageP, '../temp/' . $temp);
-        $imgData = file_get_contents('../temp/' . $temp);
-        unlink('../temp/' . $temp);
-        (new \Databases\Quilts())->saveThumbnail($id, $imgData);
+        $quilts->saveThumbnail($id, encodedImage($imageP, 'image/png'));
     }
 }

@@ -9,13 +9,6 @@ include('../include/parts/header.php');
 ?>
 
 <h1 class="header">Create New Account</h1>
-<?php
-if ($_notice) {
-    echo '<div class="content">';
-    echo '<span class="notice_error">' . $_notice . '</span>';
-    echo '</div>';
-}
-?>
 <div class="content">
     Please enter your email address, you will receive a confirmation email which will allow you to continue the registration process.<br /><br />
     <form action="?a=new" method="post" style="margin: 0px;">

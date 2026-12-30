@@ -54,7 +54,7 @@ foreach ($communitySectionsRows as $communitySectionsRow) {
             echo '<div style="padding: 5px 0px 0px 0px;"></div>';
         }
         echo boxInsideTop();
-        echo '<table style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
+        echo '<table class="forum-summary" style="width: 100%; border-collapse: collapse; border-spacing: 0;" role="presentation"><tr>';
         echo '<td>';
         echo '<span style="font-size: 1.05rem; font-weight: bold;">' . makeLink('?s=community_forum&i=' . $communityForumsRow['forum_id'], htmlentities($communityForumsRow['forum_name_' . language()])) . ($communityForumsRow['forum_locked'] ? ' <span class="notice_attention">Locked</span>' : '') . '</span><br />';
         echo '<span style="font-size: 1.0rem;">' . htmlentities($communityForumsRow['forum_description_' . language()]) . '</span>';

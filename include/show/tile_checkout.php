@@ -36,19 +36,19 @@ include('../include/parts/header.php');
 <h1 class="header">Checkout</h1>
 
 <div class="content">
-    <table style="border-collapse: collapse; border-spacing: 0;" role="presentation">
+    <table class="stack-layout" style="border-collapse: collapse; border-spacing: 0;" role="presentation">
         <tr>
             <td style="vertical-align: top;">
                 <?php echo '<img src="' . safeUrl('?g=tile_sides&i=' . $_id . '&x=' . $_x . '&y=' . $_y) . '" alt="Checked out tile preview" style="width: ' . ($quiltsRow['tile_width'] + $quiltsRow['side_pixels'] * 2) . 'px; height: ' . ($quiltsRow['tile_height'] + $quiltsRow['side_pixels'] * 2) . 'px;">' . "\r\n"; ?>
             </td>
             <td style="padding-left: 10px; vertical-align: top;">
-                You have checked out the tile to the left.<br />
+                You have checked out this tile.<br />
                 <div style="padding: 10px 0px 0px 0px;"></div>
                 To begin working on it, save the image to your hard drive, open it in your favorite art app, and go to work!<br />
                 <div style="padding: 10px 0px 0px 0px;"></div>
-                When you are ready to check the tile back in, or if you wish to cancel your checked out tile, you will find a listing of all your checked out tiles in the "Tiles Pending" link from the top bar or on the actualy quilt page itself..<br />
+                To upload your work or cancel this checkout, open <a href="?s=tiles_pending">Tiles Pending</a> or return to the quilt.<br />
                 <div style="padding: 10px 0px 0px 0px;"></div>
-                Your tile should be saved as a 24-bit PNG file before checking it in.<br />
+                Save the full <?php echo ($quiltsRow['tile_width'] + 2 * $quiltsRow['side_pixels']) . ' × ' . ($quiltsRow['tile_height'] + 2 * $quiltsRow['side_pixels']); ?> image as a 24-bit PNG. Paint only the center and leave the <?php echo (int)$quiltsRow['side_pixels']; ?>-pixel border in place.<br />
                 <div style="padding: 10px 0px 0px 0px;"></div>
                 <?php echo 'Return To Quilt: ' . makeLink(safeUrl('?s=quilt&i=' . $_id), $quiltsRow['name']) . '<br />' . "\r\n"; ?>
             </td>

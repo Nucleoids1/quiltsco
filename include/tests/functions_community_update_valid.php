@@ -13,4 +13,7 @@ assertSameValue('Your update must have a body', communityUpdateValid(''), 'Updat
 assertSameValue('Your update cannot be more than 10 characters long', communityUpdateValid('abcdefghijk'), 'Update max length enforced.');
 assertSameValue(null, communityUpdateValid('hello'), 'Valid update returns null.');
 
+assertSameValue(null, communityUpdateValid(str_repeat('字', 8) . "\r\n🌸"), 'A line break and final emoji each count once.');
+assertTrue(communityUpdateValid(str_repeat('字', 9) . "\r\n🌸") !== null, 'Reject a post one character beyond the limit.');
+
 finishTest('functions_community_update_valid.php');
